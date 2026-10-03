@@ -5,7 +5,7 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 // Plugins with dependency relationships
 const databasePlugin: Plugin = {
@@ -27,7 +27,7 @@ const cachePlugin: Plugin = {
   install(kernel) {
     console.log('Cache plugin: setting up cache');
   },
-  async onInit(context, kernel) {
+  async onInit() {
     console.log('Cache plugin: initializing (database ready)');
   }
 };

@@ -12,6 +12,11 @@ import { KernelState } from './types.js';
  *
  * Helper function to define plugin factories with proper type inference.
  *
+ * Both `TContext` and `TOptions` are inferred from the factory. They carry an
+ * `unknown` default only so that an explicitly supplied first type argument
+ * keeps working; inferring the factory's options parameter is the whole point
+ * of this helper, so `TOptions` must stay inferable.
+ *
  * @param factory - Plugin factory function
  * @returns The same factory function (type helper only)
  *
@@ -30,9 +35,9 @@ import { KernelState } from './types.js';
  * const logger = createLogger({ level: 'info' });
  * ```
  */
-export function definePlugin<TContext>(
-  factory: PluginFactory<TContext>
-): PluginFactory<TContext> {
+export function definePlugin<TContext = unknown, TOptions = unknown>(
+  factory: PluginFactory<TContext, TOptions>
+): PluginFactory<TContext, TOptions> {
   return factory;
 }
 

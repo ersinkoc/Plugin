@@ -5,7 +5,8 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin, EventMap } from '@oxog/types';
+import type { EventMap } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 // Define event types
 interface AppEvents extends EventMap {

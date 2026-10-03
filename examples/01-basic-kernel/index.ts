@@ -5,7 +5,7 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 // Define a simple plugin
 const helloPlugin: Plugin = {
@@ -26,7 +26,7 @@ const kernel = createKernel();
 kernel.use(helloPlugin);
 
 // Use the plugin's functionality
-(kernel as any).hello('World');
+kernel.hello('World');
 
 // Expected output:
 // Hello, World!

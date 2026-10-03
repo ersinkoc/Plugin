@@ -30,16 +30,17 @@ npm install @oxog/plugin
 
 ```typescript
 import { createKernel } from '@oxog/plugin';
+import type { Plugin } from '@oxog/plugin';
 
 // Create a kernel
 const kernel = createKernel();
 
 // Define a plugin
-const loggerPlugin = {
+const loggerPlugin: Plugin = {
   name: 'logger',
   version: '1.0.0',
   install(kernel) {
-    kernel.log = (...args) => console.log('[LOG]', ...args);
+    kernel.log = (...args: unknown[]) => console.log('[LOG]', ...args);
   }
 };
 
@@ -48,7 +49,7 @@ kernel.use(loggerPlugin);
 await kernel.init();
 
 // Use the plugin
-(kernel as any).log('Hello, World!');
+kernel.log('Hello, World!');
 
 // Cleanup
 await kernel.destroy();

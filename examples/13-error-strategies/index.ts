@@ -5,7 +5,7 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 const createFailingPlugin = (name: string): Plugin => ({
   name,

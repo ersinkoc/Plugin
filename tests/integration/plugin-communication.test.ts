@@ -131,8 +131,16 @@ describe('Plugin Communication Integration', () => {
       kernel.emit('user:logout', { userId: '123' });
       kernel.emit('data:updated', { key: 'test', value: 1 });
 
-      expect(allEvents).toEqual(['kernel:ready', 'user:login', 'user:logout', 'data:updated']);
-      expect(kernel.getContext().eventsReceived).toBe(4);
+      // 'plugin:init' is observed because the wildcard subscription is installed
+      // inside monitor's own onInit, and plugin:init fires once onInit returns.
+      expect(allEvents).toEqual([
+        'plugin:init',
+        'kernel:ready',
+        'user:login',
+        'user:logout',
+        'data:updated'
+      ]);
+      expect(kernel.getContext().eventsReceived).toBe(5);
     });
 
     it('should support pattern subscriptions', async () => {

@@ -40,3 +40,10 @@ temp/
 # Package manager (keep package-lock.json for CI/CD)
 yarn.lock
 pnpm-lock.yaml
+
+.dfmt/
+
+
+.claude/
+.freebuff/
+.temp_files/

@@ -41,7 +41,8 @@ export class DependencyResolver {
    * ```
    */
   addPlugin(name: string, dependencies: string[] = []): void {
-    this.graph.set(name, dependencies);
+    // Copy so a caller mutating its own array cannot rewrite the graph.
+    this.graph.set(name, [...dependencies]);
   }
 
   /**
@@ -151,16 +152,31 @@ export class DependencyResolver {
       if (deps.length === 0) queue.push(name);
     }
 
-    // Process queue (Kahn's algorithm)
-    while (queue.length > 0) {
-      const name = queue.shift()!;
+    // Reverse adjacency index: dependents[dep] lists the plugins that depend on
+    // `dep`. Without it, dequeueing a node rescans every node's dependency list
+    // (deps.includes), making the sort O(V * E) instead of O(V + E).
+    const dependents = new Map<string, string[]>();
+    for (const [name, deps] of fullGraph) {
+      for (const dep of deps) {
+        const list = dependents.get(dep);
+        if (list) {
+          list.push(name);
+        } else {
+          dependents.set(dep, [name]);
+        }
+      }
+    }
+
+    // Process queue (Kahn's algorithm). `head` is used instead of shift(),
+    // which is O(n) per call and would make the queue itself quadratic.
+    let head = 0;
+    while (head < queue.length) {
+      const name = queue[head++]!;
       result.push(name);
 
-      for (const [depName, deps] of fullGraph) {
-        if (deps.includes(name)) {
-          inDegree.set(depName, inDegree.get(depName)! - 1);
-          if (inDegree.get(depName) === 0) queue.push(depName);
-        }
+      for (const depName of dependents.get(name) ?? []) {
+        inDegree.set(depName, inDegree.get(depName)! - 1);
+        if (inDegree.get(depName) === 0) queue.push(depName);
       }
     }
 
@@ -249,7 +265,13 @@ export class DependencyResolver {
    * ```
    */
   getGraph(): Record<string, string[]> {
-    return Object.fromEntries(this.graph);
+    // Copy the dependency lists too: Object.fromEntries() would hand out the
+    // resolver's live internal arrays, letting a caller mutate the graph.
+    const result: Record<string, string[]> = {};
+    for (const [name, deps] of this.graph) {
+      result[name] = [...deps];
+    }
+    return result;
   }
 
   /**

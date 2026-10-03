@@ -8,7 +8,6 @@
  */
 
 import type {
-  Plugin,
   Kernel,
   EventMap,
   Unsubscribe
@@ -19,7 +18,8 @@ import type {
   InternalPlugin,
   KernelState,
   ErrorStrategy,
-  InternalKernelEvents
+  InternalKernelEvents,
+  Plugin
 } from './types.js';
 import { PluginState } from './types.js';
 import { KernelState as KS } from './types.js';
@@ -58,20 +58,20 @@ import { LifecycleManager } from './lifecycle-manager.js';
 /**
  * Combined event type that includes both user events and internal kernel events.
  *
- * Internal events take precedence - if a user defines an event with the same
- * name as an internal event, the internal event type is used. This prevents
- * type conflicts and ensures type safety when emitting internal events.
+ * NOTE: this must be a plain intersection, NOT `Omit<TEvents, keyof
+ * InternalKernelEvents> & InternalKernelEvents`. `EventMap` declares a string
+ * index signature (`[event: string]: unknown`), so `keyof TEvents` collapses to
+ * `string` and `Omit` erases every user-declared event type - making every
+ * event payload `unknown`. Intersecting preserves the declared properties.
  *
- * If you need custom payload types for internal events, subscribe with
- * `onWildcard()` or `onPattern()` instead.
+ * A user event that collides with an internal name is therefore typed as the
+ * intersection of both payloads rather than being silently replaced by the
+ * internal one. For a custom payload on an internal event name, subscribe with
+ * `onWildcard()` or `onPattern()`.
  *
  * @internal
  */
-type CombinedEvents<TEvents extends EventMap> = Omit<
-  TEvents,
-  keyof InternalKernelEvents
-> &
-  InternalKernelEvents;
+type CombinedEvents<TEvents extends EventMap> = TEvents & InternalKernelEvents;
 
 export class KernelInstance<TContext, TEvents extends EventMap> {
   private state: KernelState = KS.Created;
@@ -209,28 +209,42 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
     this.plugins.set(plugin.name, internal);
     this.resolver.addPlugin(plugin.name, [...(plugin.dependencies || [])]);
 
-    // Call install synchronously
-    plugin.install(this);
+    try {
+      // Validate dependencies before install() runs, so a rejected
+      // registration leaves no trace at all: no plugin entry, no graph
+      // entry and no install() side effects applied to the kernel.
+      if (this.state === KS.Ready) {
+        this.resolver.validateSinglePlugin(plugin.name);
+      }
 
-    // Emit kernel event
-    this.emitInternal('plugin:install', {
-      name: plugin.name,
-      version: plugin.version
-    });
+      // Call install synchronously
+      plugin.install(this);
 
-    // Auto-initialize if kernel is already ready
-    // Track the promise so callers can await if needed
-    if (this.state === KS.Ready) {
-      // Validate dependencies before initialization
-      this.resolver.validateSinglePlugin(plugin.name);
-
-      // Ensure all dependencies are ready before initializing
-      const initPromise = this.initializeWithDependencies(plugin.name);
-      this.pendingInits.set(plugin.name, initPromise);
-      // Clean up after completion
-      initPromise.finally(() => {
-        this.pendingInits.delete(plugin.name);
+      // Emit kernel event
+      this.emitInternal('plugin:install', {
+        name: plugin.name,
+        version: plugin.version
       });
+
+      // Auto-initialize if kernel is already ready
+      // Track the promise so callers can await if needed
+      if (this.state === KS.Ready) {
+        // Ensure all dependencies are ready before initializing
+        const initPromise = this.initializeWithDependencies(plugin.name);
+        this.pendingInits.set(plugin.name, initPromise);
+        // Clean up after completion
+        initPromise.finally(() => {
+          this.pendingInits.delete(plugin.name);
+        });
+      }
+    } catch (error) {
+      // Roll back so a failed use() cannot leave a half-registered plugin
+      // behind: the caller sees the throw and expects nothing to have
+      // happened.
+      this.pendingInits.delete(plugin.name);
+      this.plugins.delete(plugin.name);
+      this.resolver.removePlugin(plugin.name);
+      throw error;
     }
 
     return this;
@@ -404,14 +418,22 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
             return internal.plugin.onDestroy();
           }
         })
+        .then(() => this.emitInternal('plugin:destroy', { name }))
         .catch(() => {
           // Ignore errors during cleanup
         });
       this.pendingInits.delete(name);
     } else if (internal.state === PluginState.Ready && internal.plugin.onDestroy) {
-      // Call onDestroy if initialized (fire-and-forget for async)
-      // Don't await - fire and forget for sync version
-      void Promise.resolve().then(() => internal.plugin.onDestroy!());
+      // Call onDestroy if initialized (fire-and-forget for async).
+      // The rejection handler is required, not cosmetic: without it a failing
+      // onDestroy becomes an unhandled rejection, which terminates the process
+      // even under the 'isolate' strategy.
+      void Promise.resolve()
+        .then(() => internal.plugin.onDestroy!())
+        .then(() => this.emitInternal('plugin:destroy', { name }))
+        .catch(() => {
+          // Ignore errors during cleanup
+        });
     }
 
     this.plugins.delete(name);
@@ -462,6 +484,7 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
     ) {
       try {
         await internal.plugin.onDestroy();
+        this.emitInternal('plugin:destroy', { name });
       } catch {
         // Ignore errors during unregister
       }
@@ -525,6 +548,7 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
             async () => internal.plugin.onDestroy!()
           );
         }
+        this.emitInternal('plugin:destroy', { name });
       } catch (error) {
         if (strategy === 'fail-fast') {
           throw error;
@@ -544,6 +568,7 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
         }
 
         internal.state = PluginState.Ready;
+        this.emitInternal('plugin:init', { name });
       } catch (error) {
         if (strategy === 'fail-fast') {
           throw error;
@@ -594,7 +619,8 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
         this.plugins,
         order,
         this.context.get(),
-        this.errorBoundary
+        this.errorBoundary,
+        (name) => this.emitInternal('plugin:init', { name })
       );
 
       this.state = KS.Ready;
@@ -640,11 +666,23 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
 
     this.emitInternal('kernel:destroy', { timestamp: Date.now() });
 
-    const order = Array.from(this.plugins.keys());
+    // Destroy in reverse *dependency* order, not reverse registration order:
+    // LifecycleManager.destroy() reverses the order it is given, so it must be
+    // handed the initialization order. If the graph cannot be resolved (e.g.
+    // init() already failed on a missing or circular dependency) fall back to
+    // registration order so that destruction still runs.
+    let order: string[];
+    try {
+      order = this.resolver.resolve();
+    } catch {
+      order = Array.from(this.plugins.keys());
+    }
+
     await this.lifecycle.destroy(
       this.plugins,
       order,
-      this.errorBoundary
+      this.errorBoundary,
+      (name) => this.emitInternal('plugin:destroy', { name })
     );
 
     this.state = KS.Destroyed;

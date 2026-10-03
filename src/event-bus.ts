@@ -50,10 +50,14 @@ export class EventBus<TEvents extends EventMap> {
 
   /**
    * Maps original handlers to their wrapped versions for once() subscriptions.
-   * Key format: "eventName:handlerIndex" -> wrapped handler
-   * This allows off() to work correctly with once() subscriptions.
+   * Keyed by event name first, then by the original handler, so that the same
+   * handler registered on several events keeps an independent wrapper per
+   * event and off() always resolves the right one.
    */
-  private onceWrappers = new Map<EventHandler<unknown>, EventHandler<unknown>>();
+  private onceWrappers = new Map<
+    string,
+    Map<EventHandler<unknown>, EventHandler<unknown>>
+  >();
 
   /**
    * Subscribe to a specific event.
@@ -125,10 +129,18 @@ export class EventBus<TEvents extends EventMap> {
     handler: EventHandler<TEvents[K]>
   ): Unsubscribe {
     const typedHandler = handler as EventHandler<unknown>;
+    const eventKey = String(event);
+
+    let byEvent = this.onceWrappers.get(eventKey);
+    if (!byEvent) {
+      byEvent = new Map<EventHandler<unknown>, EventHandler<unknown>>();
+      this.onceWrappers.set(eventKey, byEvent);
+    }
 
     const wrapped: EventHandler<TEvents[K]> = (payload) => {
-      // Clean up the mapping
-      this.onceWrappers.delete(typedHandler);
+      // Clean up the mapping and the registration BEFORE invoking, so a
+      // re-entrant emit() from inside the handler cannot fire it twice.
+      byEvent!.delete(typedHandler);
       // Remove from handlers using wrapped (which is what's registered)
       this.off(event, wrapped);
       // Call original handler
@@ -136,7 +148,7 @@ export class EventBus<TEvents extends EventMap> {
     };
 
     // Store mapping so off() can find the wrapper
-    this.onceWrappers.set(typedHandler, wrapped as EventHandler<unknown>);
+    byEvent.set(typedHandler, wrapped as EventHandler<unknown>);
 
     return this.on(event, wrapped);
   }
@@ -164,12 +176,14 @@ export class EventBus<TEvents extends EventMap> {
     event: K,
     handler: EventHandler<TEvents[K]>
   ): void {
-    const handlers = this.handlers.get(String(event));
+    const eventKey = String(event);
+    const handlers = this.handlers.get(eventKey);
     if (handlers) {
       const typedHandler = handler as EventHandler<unknown>;
 
-      // Check if this handler has a once() wrapper
-      const wrappedHandler = this.onceWrappers.get(typedHandler);
+      // Check if this handler has a once() wrapper FOR THIS EVENT
+      const byEvent = this.onceWrappers.get(eventKey);
+      const wrappedHandler = byEvent?.get(typedHandler);
       const handlerToRemove = wrappedHandler || typedHandler;
 
       const index = handlers.indexOf(handlerToRemove);
@@ -177,7 +191,7 @@ export class EventBus<TEvents extends EventMap> {
         handlers.splice(index, 1);
         // Clean up the wrapper mapping if it was a once() handler
         if (wrappedHandler) {
-          this.onceWrappers.delete(typedHandler);
+          byEvent!.delete(typedHandler);
         }
       }
     }
@@ -200,34 +214,39 @@ export class EventBus<TEvents extends EventMap> {
   emit<K extends keyof TEvents>(event: K, payload: TEvents[K]): void {
     const eventKey = String(event);
 
-    // Direct handlers
-    this.handlers.get(eventKey)?.forEach((h) => {
-      try {
-        h(payload);
-      } catch {
-        // Silently ignore handler errors
+    // Iterate over snapshots: a handler may unsubscribe itself while running
+    // (once() wrappers always do), and mutating the live array mid-forEach
+    // would shift later handlers down and silently skip them.
+    const direct = this.handlers.get(eventKey);
+    if (direct) {
+      for (const h of [...direct]) {
+        try {
+          h(payload);
+        } catch {
+          // Silently ignore handler errors
+        }
       }
-    });
+    }
 
     // Wildcard handlers
-    this.wildcardHandlers.forEach((h) => {
+    for (const h of [...this.wildcardHandlers]) {
       try {
         h(eventKey, payload);
       } catch {
         // Silently ignore handler errors
       }
-    });
+    }
 
     // Pattern handlers
     for (const [pattern, handlers] of this.patternHandlers) {
       if (this.matchPattern(pattern, eventKey)) {
-        handlers.forEach((h) => {
+        for (const h of [...handlers]) {
           try {
             h(eventKey, payload);
           } catch {
             // Silently ignore handler errors
           }
-        });
+        }
       }
     }
   }

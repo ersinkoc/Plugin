@@ -5,7 +5,7 @@
  */
 
 import { createKernel, definePlugin } from '@oxog/plugin';
-import type { Plugin } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 // Define a plugin factory
 const createLoggerPlugin = definePlugin((options: {
@@ -45,7 +45,7 @@ const kernel = createKernel();
 // Logger with INFO level
 kernel.use(createLoggerPlugin({ level: 'info', prefix: '[APP]' }));
 
-const log = (kernel as any).log;
+const log = kernel.log;
 
 console.log('=== INFO Level Logger ===');
 log.debug('This will not be shown');

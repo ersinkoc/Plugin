@@ -1,4 +1,4 @@
-import type { EventMap, MaybePromise, Plugin } from '@oxog/types';
+import type { EventMap, Kernel, MaybePromise, Plugin as UpstreamPlugin } from '@oxog/types';
 
 /**
  * Error handling strategy for plugin lifecycle.
@@ -50,6 +50,34 @@ export interface KernelConfig<TContext, TEvents extends EventMap> {
 
   /** Hook called after kernel destruction completes */
   onAfterDestroy?: () => MaybePromise<void>;
+}
+
+/**
+ * The kernel object as seen from a plugin's `install()` hook.
+ *
+ * `KernelInstance` declares an index signature so plugins can attach their own
+ * API to the kernel during `install()` - the documented extension pattern. The
+ * upstream `Kernel` interface has no such signature, so widening it here is
+ * what makes `install(kernel) { kernel.log = ... }` typecheck while keeping
+ * every upstream method available.
+ */
+export type InstallableKernel<TContext = unknown> = Kernel<TContext> &
+  Record<string, any>;
+
+/**
+ * A plugin, with an `install()` hook that receives the indexable kernel.
+ *
+ * Structurally identical to the upstream `Plugin` except for the widened
+ * `install` parameter, which is contravariant-safe in both directions: an
+ * upstream `Plugin` is still assignable here, and a plugin declared with this
+ * type is still assignable to the upstream `Plugin`.
+ *
+ * @template TContext - The shared context type
+ */
+export interface Plugin<TContext = unknown>
+  extends Omit<UpstreamPlugin<TContext>, 'install'> {
+  /** Called when plugin is registered with the kernel */
+  install: (kernel: InstallableKernel<TContext>) => void;
 }
 
 /**

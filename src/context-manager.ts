@@ -63,7 +63,10 @@ export class ContextManager<TContext> {
    * ```
    */
   update(partial: Partial<TContext>): void {
-    this.context = { ...this.context, ...partial };
+    // Assign in place rather than replacing the object. Plugins receive the
+    // context object in onInit and keep that reference, so replacing it would
+    // silently detach every plugin that stored it.
+    this.context = Object.assign(this.context as object, partial) as TContext;
   }
 
   /**
@@ -94,7 +97,9 @@ export class ContextManager<TContext> {
    * ```
    */
   deepUpdate(partial: Partial<TContext>): void {
-    this.context = this.deepMerge(this.context, partial) as TContext;
+    const merged = this.deepMerge(this.context, partial) as TContext;
+    // Same reason as update(): keep the top-level object identity stable.
+    this.context = Object.assign(this.context as object, merged) as TContext;
   }
 
   /**

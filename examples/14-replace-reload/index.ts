@@ -5,7 +5,7 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 let version = 1;
 
@@ -31,15 +31,15 @@ async function run() {
   console.log('=== Initial Load ===');
   kernel.use(createVersionedPlugin());
   await kernel.init();
-  console.log('Service version:', (kernel as any).serviceVersion);
-  console.log('Service data:', (kernel as any).getServiceData());
+  console.log('Service version:', kernel.serviceVersion);
+  console.log('Service data:', kernel.getServiceData());
 
   // Replace with new version
   console.log('\n=== Replace Plugin ===');
   version = 2;
   await kernel.replace(createVersionedPlugin());
-  console.log('Service version:', (kernel as any).serviceVersion);
-  console.log('Service data:', (kernel as any).getServiceData());
+  console.log('Service version:', kernel.serviceVersion);
+  console.log('Service data:', kernel.getServiceData());
 
   // Reload current version
   console.log('\n=== Reload Plugin ===');

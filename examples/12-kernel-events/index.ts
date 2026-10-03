@@ -5,38 +5,34 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin, EventMap } from '@oxog/types';
+import type { EventMap } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 interface AppEvents extends EventMap {
-  'kernel:init': { timestamp: number };
-  'kernel:ready': { timestamp: number; plugins: string[] };
-  'kernel:destroy': { timestamp: number };
-  'kernel:destroyed': { timestamp: number };
-  'plugin:install': { name: string; version: string };
-  'plugin:init': { name: string };
-  'plugin:destroy': { name: string };
+  'app:ready': { at: number };
 }
 
 const kernel = createKernel<unknown, AppEvents>();
 
-// Subscribe to kernel events
-kernel.on('kernel:init' as any, (payload) => {
+// Subscribe to kernel events. These event names are provided by the kernel
+// itself and are always typed - no cast and no re-declaration needed.
+kernel.on('kernel:init', (payload) => {
   console.log(`[KERNEL] Initializing at ${payload.timestamp}`);
 });
 
-kernel.on('kernel:ready' as any, (payload) => {
+kernel.on('kernel:ready', (payload) => {
   console.log(`[KERNEL] Ready! Plugins: ${payload.plugins.join(', ')}`);
 });
 
-kernel.on('kernel:destroy' as any, (payload) => {
+kernel.on('kernel:destroy', (payload) => {
   console.log(`[KERNEL] Destroying at ${payload.timestamp}`);
 });
 
-kernel.on('kernel:destroyed' as any, (payload) => {
+kernel.on('kernel:destroyed', (payload) => {
   console.log(`[KERNEL] Destroyed at ${payload.timestamp}`);
 });
 
-kernel.on('plugin:install' as any, (payload) => {
+kernel.on('plugin:install', (payload) => {
   console.log(`[PLUGIN] ${payload.name}@${payload.version} installed`);
 });
 

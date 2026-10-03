@@ -54,13 +54,19 @@ export class LifecycleManager<TContext> {
     plugins: Map<string, InternalPlugin<TContext>>,
     order: string[],
     context: TContext,
-    errorBoundary: ErrorBoundary
+    errorBoundary: ErrorBoundary,
+    onInitialized?: (name: string) => void
   ): Promise<void> {
     const strategy = errorBoundary.getStrategy();
 
     for (const name of order) {
       const internal = plugins.get(name);
       if (!internal) continue;
+
+      // Already initialised by an earlier partial run of kernel.init(). Its
+      // onInit must not run twice: that would acquire its resources a second
+      // time and leak the first set, since nothing tore it down in between.
+      if (internal.state === PluginState.Ready) continue;
 
       internal.state = PluginState.Initializing;
 
@@ -73,6 +79,7 @@ export class LifecycleManager<TContext> {
 
         internal.state = PluginState.Ready;
         internal.initializedAt = Date.now();
+        onInitialized?.(name);
       } catch (error) {
         // For 'fail-fast', re-throw immediately
         if (strategy === 'fail-fast') {
@@ -108,7 +115,8 @@ export class LifecycleManager<TContext> {
   async destroy(
     plugins: Map<string, InternalPlugin<TContext>>,
     order: string[],
-    errorBoundary: ErrorBoundary
+    errorBoundary: ErrorBoundary,
+    onDestroyed?: (name: string) => void
   ): Promise<void> {
     const strategy = errorBoundary.getStrategy();
 
@@ -127,8 +135,6 @@ export class LifecycleManager<TContext> {
             await internal.plugin.onDestroy!();
           }
         });
-
-        internal.state = PluginState.Destroyed;
       } catch (error) {
         // For 'fail-fast', re-throw immediately
         if (strategy === 'fail-fast') {
@@ -136,8 +142,10 @@ export class LifecycleManager<TContext> {
         }
         // For 'isolate' and 'collect', continue with other plugins
         // Still mark as destroyed
-        internal.state = PluginState.Destroyed;
       }
+
+      internal.state = PluginState.Destroyed;
+      onDestroyed?.(name);
     }
   }
 }

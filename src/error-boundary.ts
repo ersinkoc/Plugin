@@ -7,8 +7,7 @@
  * @module error-boundary
  */
 
-import type { Plugin } from '@oxog/types';
-import type { ErrorStrategy } from './types.js';
+import type { ErrorStrategy, Plugin } from './types.js';
 
 /**
  * Error handler function type.

@@ -30,12 +30,17 @@ export type { ErrorStrategy, PluginFactory } from './types.js';
 // Re-exports from @oxog/types
 export { PluginError } from '@oxog/types';
 export type {
-  Plugin,
   Kernel,
   MaybePromise,
   Unsubscribe,
   EventMap
 } from '@oxog/types';
+
+// `Plugin` is re-exported from this package rather than from `@oxog/types`:
+// it is structurally the same, except that `install()` receives the indexable
+// kernel, which is what the runtime actually passes. An upstream `Plugin` is
+// still accepted everywhere this one is.
+export type { Plugin, InstallableKernel } from './types.js';
 
 import { KernelInstance } from './kernel.js';
 

@@ -5,7 +5,7 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 const createCounterPlugin = (name: string, startValue: number): Plugin => ({
   name,
@@ -13,7 +13,7 @@ const createCounterPlugin = (name: string, startValue: number): Plugin => ({
   install(kernel) {
     kernel[`${name}Count`] = startValue;
   },
-  async onInit(context, kernel) {
+  async onInit() {
     console.log(`${name}: initialized with value ${startValue}`);
   },
   async onDestroy() {
@@ -29,12 +29,12 @@ async function run() {
   kernel.use(createCounterPlugin('counter2', 20));
 
   await kernel.init();
-  console.log('counter1:', (kernel as any).counter1);
-  console.log('counter2:', (kernel as any).counter2);
+  console.log('counter1:', kernel.counter1);
+  console.log('counter2:', kernel.counter2);
 
   console.log('\n=== Adding plugin after init ===');
   await kernel.use(createCounterPlugin('counter3', 30));
-  console.log('counter3:', (kernel as any).counter3);
+  console.log('counter3:', kernel.counter3);
 
   console.log('\n=== Unregistering plugin ===');
   const removed = await kernel.unregister('counter2');
@@ -43,7 +43,7 @@ async function run() {
 
   console.log('\n=== Replacing plugin ===');
   await kernel.replace(createCounterPlugin('counter1', 100));
-  console.log('counter1 after replace:', (kernel as any).counter1);
+  console.log('counter1 after replace:', kernel.counter1);
 
   console.log('\n=== Reloading plugin ===');
   await kernel.reload('counter1');

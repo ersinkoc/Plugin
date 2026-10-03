@@ -4,8 +4,9 @@
  * This example demonstrates a realistic application structure using plugins.
  */
 
-import { createKernel } from '@oxog/plugin';
-import type { Plugin, EventMap } from '@oxog/types';
+import { createKernel, KernelInstance } from '@oxog/plugin';
+import type { Plugin } from '@oxog/plugin';
+import type { EventMap } from '@oxog/types';
 
 // Types
 interface AppContext {
@@ -31,6 +32,10 @@ interface AppEvents extends EventMap {
   'request:end': { method: string; path: string; status: number };
   'error:occurred': { error: Error; context: string };
 }
+
+// Captured by the api plugin's install() hook; `onInit` receives only the
+// context, so a plugin that needs the kernel must grab it here.
+let apiKernel: KernelInstance<unknown, AppEvents>;
 
 // Plugin 1: Configuration
 const configPlugin: Plugin<AppContext> = {
@@ -142,22 +147,22 @@ const authPlugin: Plugin<AppContext> = {
 };
 
 // Plugin 6: API Server
-const apiPlugin: Plugin<AppContext, AppEvents> = {
+const apiPlugin: Plugin<AppContext> = {
   name: 'api',
   version: '1.0.0',
   dependencies: ['auth', 'logger', 'database'],
-  install(kernel) {},
-  async onInit(context, kernel) {
+  install(kernel) {
+    apiKernel = kernel as KernelInstance<unknown, AppEvents>;
+  },
+  async onInit(context) {
     const logger = context.services.logger!;
-    const auth = context.services.auth!;
-    const db = context.services.database!;
 
     // Simulate request handling
-    kernel.on('request:start' as any, (payload) => {
+    apiKernel.on('request:start', (payload) => {
       logger.log(`[API] ${payload.method} ${payload.path}`);
     });
 
-    kernel.on('request:end' as any, (payload) => {
+    apiKernel.on('request:end', (payload) => {
       logger.log(`[API] ${payload.method} ${payload.path} -> ${payload.status}`);
     });
 
@@ -205,9 +210,9 @@ async function run() {
 
   // Simulate some application events
   console.log('\n=== Simulating Events ===');
-  kernel.emit('request:start' as any, { method: 'GET', path: '/api/users' });
-  kernel.emit('request:end' as any, { method: 'GET', path: '/api/users', status: 200 });
-  kernel.emit('user:login' as any, { userId: 'user_123', ip: '192.168.1.1' });
+  kernel.emit('request:start', { method: 'GET', path: '/api/users' });
+  kernel.emit('request:end', { method: 'GET', path: '/api/users', status: 200 });
+  kernel.emit('user:login', { userId: 'user_123', ip: '192.168.1.1' });
 
   // Cleanup
   await new Promise((resolve) => setTimeout(resolve, 100));

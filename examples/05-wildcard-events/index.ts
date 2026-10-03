@@ -5,7 +5,8 @@
  */
 
 import { createKernel } from '@oxog/plugin';
-import type { Plugin, EventMap } from '@oxog/types';
+import type { EventMap } from '@oxog/types';
+import type { Plugin } from '@oxog/plugin';
 
 interface AppEvents extends EventMap {
   'user:login': { userId: string };
@@ -28,7 +29,6 @@ kernel.emit('system:startup', {});
 
 // Pattern: Subscribe to events matching a pattern
 console.log('\n=== Pattern Subscription (user:*) ===');
-// @ts-expect-error - onPattern is exposed for use but not in main types
 kernel.onPattern('user:*', (event, payload) => {
   console.log(`[PATTERN] User event: ${event}`, payload);
 });
