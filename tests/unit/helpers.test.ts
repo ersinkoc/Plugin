@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { definePlugin, KernelState } from '../../src/helpers.js';
-import type { Plugin } from '../../src/index.js';
 
 describe('helpers', () => {
   describe('definePlugin', () => {
     it('should return the same factory function', () => {
-      const factory = (options: { level: string }) => ({
+      const factory = (_options: { level: string }) => ({
         name: 'test',
         version: '1.0.0',
         install: () => {},
@@ -21,7 +20,7 @@ describe('helpers', () => {
         prefix?: string;
       }
 
-      const createLogger = definePlugin<Record<string, unknown>>((options: LoggerOptions) => ({
+      const createLogger = definePlugin<Record<string, unknown>, LoggerOptions>((options: LoggerOptions) => ({
         name: 'logger',
         version: '1.0.0',
         install(kernel) {
@@ -37,7 +36,7 @@ describe('helpers', () => {
     });
 
     it('should work with plugins that have all lifecycle hooks', () => {
-      const createPlugin = definePlugin<{ env: string }>((options: { name: string }) => ({
+      const createPlugin = definePlugin<{ env: string }, { name: string }>((options: { name: string }) => ({
         name: options.name,
         version: '1.0.0',
         dependencies: [],

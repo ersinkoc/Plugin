@@ -235,7 +235,7 @@ describe('ErrorBoundary', () => {
   describe('edge cases', () => {
     it('should handle non-Error errors', async () => {
       const plugin = createMockPlugin({});
-      const boundary = new ErrorBoundary('isolate');
+      const _boundary = new ErrorBoundary('isolate');
       const handler = vi.fn();
       const globalBoundary = new ErrorBoundary('isolate', handler);
 
@@ -246,7 +246,7 @@ describe('ErrorBoundary', () => {
       ).rejects.toThrow();
 
       expect(handler).toHaveBeenCalled();
-      const errorArg = handler.mock.calls[0][0];
+      const errorArg = handler.mock.calls[0]![0];
       expect(errorArg).toBeInstanceOf(Error);
     });
 
@@ -256,7 +256,6 @@ describe('ErrorBoundary', () => {
 
       await expect(
         boundary.withBoundary('test', plugin, async () => {
-          // @ts-expect-error - testing null throw
           throw null;
         })
       ).rejects.toThrow();

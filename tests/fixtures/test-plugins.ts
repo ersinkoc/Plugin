@@ -16,7 +16,7 @@ import type { Plugin } from '../../src/index.js';
 export function createTestPlugin(
   name: string,
   dependencies?: string[]
-): Plugin<Record<string, unknown>> {
+): Plugin<any> {
   return {
     name,
     version: '1.0.0',
@@ -100,7 +100,7 @@ export function createCounterPlugin(): Plugin<{ count: number }> {
     install(kernel) {
       kernel.count = 0;
     },
-    async onInit(context) {
+    async onInit(_context) {
       // Increment counter when context changes
     }
   };
@@ -111,9 +111,7 @@ export function createCounterPlugin(): Plugin<{ count: number }> {
  *
  * @returns A plugin with lifecycle tracking
  */
-export function createLifecycleTrackerPlugin(): Plugin<
-  Record<string, unknown>
-> & {
+export function createLifecycleTrackerPlugin(): Plugin<any> & {
   getLifecycleCalls: () => string[];
 } {
   const calls: string[] = [];

@@ -1,3 +1,5 @@
+import type { DeepPartial } from '@oxog/types';
+
 /**
  * Context Manager - Shared state management for plugins.
  *
@@ -96,7 +98,7 @@ export class ContextManager<TContext> {
    * manager.get(); // { config: { db: 'postgres://prod' } } - api is lost!
    * ```
    */
-  deepUpdate(partial: Partial<TContext>): void {
+  deepUpdate(partial: DeepPartial<TContext>): void {
     const merged = this.deepMerge(this.context, partial) as TContext;
     // Same reason as update(): keep the top-level object identity stable.
     this.context = Object.assign(this.context as object, merged) as TContext;

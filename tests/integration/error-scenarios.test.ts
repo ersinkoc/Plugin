@@ -140,7 +140,7 @@ describe('Error Scenarios Integration', () => {
     it('should handle isolate strategy', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
         errorStrategy: 'isolate',
-        onError: (error, name) => {
+        onError: (_error, _name) => {
           // Error handler called
         }
       });
@@ -163,7 +163,7 @@ describe('Error Scenarios Integration', () => {
         async onInit() {
           throw new Error('Bad plugin');
         },
-        onError(err) {
+        onError(_err) {
           errorHandler('bad');
         }
       });

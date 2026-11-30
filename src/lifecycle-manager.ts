@@ -7,7 +7,7 @@
  * @module lifecycle-manager
  */
 
-import type { InternalPlugin, ErrorStrategy } from './types.js';
+import type { InternalPlugin } from './types.js';
 import { PluginState } from './types.js';
 import { ErrorBoundary } from './error-boundary.js';
 

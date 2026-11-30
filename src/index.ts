@@ -125,7 +125,7 @@ import { KernelInstance } from './kernel.js';
  */
 export function createKernel<
   TContext = unknown,
-  TEvents extends EventMap = EventMap
+  TEvents extends object = EventMap
 >(options?: {
   /** Initial shared context value */
   context?: TContext;

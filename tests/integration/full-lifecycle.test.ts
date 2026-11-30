@@ -75,7 +75,7 @@ describe('Full Lifecycle Integration', () => {
       const latePlugin: Plugin<TestContext> = {
         name: 'late',
         version: '1.0.0',
-        install(kernel) {
+        install(_kernel) {
           lifecycle.push('late:install');
         },
         async onInit(context) {
@@ -184,11 +184,11 @@ describe('Full Lifecycle Integration', () => {
       ];
 
       // Register in random order
-      kernel.use(plugins[4]); // web
-      kernel.use(plugins[1]); // cache
-      kernel.use(plugins[0]); // database
-      kernel.use(plugins[3]); // auth
-      kernel.use(plugins[2]); // api
+      kernel.use(plugins[4]!); // web
+      kernel.use(plugins[1]!); // cache
+      kernel.use(plugins[0]!); // database
+      kernel.use(plugins[3]!); // auth
+      kernel.use(plugins[2]!); // api
 
       await kernel.init();
 
@@ -226,7 +226,7 @@ describe('Full Lifecycle Integration', () => {
         async onInit() {
           throw new Error('Bad plugin failed');
         },
-        onError(error) {
+        onError(_error) {
           // Should be called
         }
       };

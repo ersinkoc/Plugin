@@ -13,7 +13,7 @@ interface Ctx {
   value?: number;
 }
 
-type Ev = Record<string, never>;
+type _Ev = Record<string, never>;
 
 function tracked(
   name: string,

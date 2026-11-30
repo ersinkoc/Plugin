@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { KernelInstance } from '../../src/kernel';
 import { PluginError } from '../../src/index.js';
-import { createTestPlugin, createFailingPlugin } from '../fixtures/test-plugins';
+import { createTestPlugin } from '../fixtures/test-plugins';
 
 interface TestContext {
   value?: number;
@@ -1495,7 +1495,7 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         install() {},
         async onInit() {
-          // eslint-disable-next-line no-throw-literal
+
           throw 'String error message';
         }
       };
@@ -1548,7 +1548,8 @@ describe('KernelInstance', () => {
       // Destroy kernel while slow plugin is initializing
       await kernel.destroy();
 
-      // Init should not have completed
+      // destroy() waits for the in-flight onInit before tearing down
+      expect(initCompleted).toBe(true);
       expect(kernel.isDestroyed()).toBe(true);
     });
   });

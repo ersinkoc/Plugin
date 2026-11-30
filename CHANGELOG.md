@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-30
+
+### Fixed
+- `destroy()` no longer leaks resources from plugins added after `init()` whose `onInit` is still running: it waits for them and then calls their `onDestroy`.
+- CommonJS consumers could not `require('@oxog/plugin')`: the package only exported an `import` condition. Both ESM and CommonJS builds and type declarations are now exported.
+- A context-agnostic `Plugin` can be registered with a kernel that has a specific context type (requires `@oxog/types` 1.1.2).
+- Event maps and contexts declared as plain `interface`s are accepted (no index signature required).
+- `deepUpdate()` / `deepUpdateContext()` accept deep partial objects, matching the documented examples.
+
+### Changed
+- Linting works again (it had no TypeScript parser) and covers tests; tests are type-checked.
+- `npm test` runs once; `prepublishOnly` runs lint, type checks, coverage, build and an installed-package check.
+- Removed leftover reproduction scripts from the package root; they are now regression tests.
+
 ## [1.0.3] - 2026-01-25
 
 ### Fixed

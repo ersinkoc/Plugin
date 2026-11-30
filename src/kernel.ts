@@ -7,17 +7,12 @@
  * @module kernel
  */
 
-import type {
-  Kernel,
-  EventMap,
-  Unsubscribe
-} from '@oxog/types';
+import type { DeepPartial, Unsubscribe } from '@oxog/types';
 import { PluginError as OPluginError } from '@oxog/types';
 import type {
   KernelConfig,
   InternalPlugin,
   KernelState,
-  ErrorStrategy,
   InternalKernelEvents,
   Plugin
 } from './types.js';
@@ -71,9 +66,9 @@ import { LifecycleManager } from './lifecycle-manager.js';
  *
  * @internal
  */
-type CombinedEvents<TEvents extends EventMap> = TEvents & InternalKernelEvents;
+type CombinedEvents<TEvents extends object> = TEvents & InternalKernelEvents;
 
-export class KernelInstance<TContext, TEvents extends EventMap> {
+export class KernelInstance<TContext, TEvents extends object> {
   private state: KernelState = KS.Created;
   private plugins = new Map<string, InternalPlugin<TContext>>();
   private context: ContextManager<TContext>;
@@ -128,6 +123,7 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
    * };
    * ```
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- plugins attach arbitrary APIs in install()
   [key: string]: any;
 
   /**
@@ -666,6 +662,11 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
 
     this.emitInternal('kernel:destroy', { timestamp: Date.now() });
 
+    // Plugins added after init() may still be inside onInit. Let them finish so
+    // their onDestroy runs below; otherwise they acquire resources after the
+    // kernel is gone and nothing ever releases them.
+    await Promise.allSettled(this.pendingInits.values());
+
     // Destroy in reverse *dependency* order, not reverse registration order:
     // LifecycleManager.destroy() reverses the order it is given, so it must be
     // handed the initialization order. If the graph cannot be resolved (e.g.
@@ -996,7 +997,7 @@ export class KernelInstance<TContext, TEvents extends EventMap> {
    * kernel.getContext(); // { config: { db: 'postgres://prod', api: 'http://localhost' } }
    * ```
    */
-  deepUpdateContext(partial: Partial<TContext>): void {
+  deepUpdateContext(partial: DeepPartial<TContext>): void {
     this.context.deepUpdate(partial);
   }
 }

@@ -2,10 +2,11 @@
  * Unit tests for LifecycleManager
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { LifecycleManager } from '../../src/lifecycle-manager';
 import { ErrorBoundary } from '../../src/error-boundary';
 import type { InternalPlugin } from '../../src/types';
+import { PluginState } from '../../src/types';
 import type { Plugin } from '../../src/index.js';
 
 describe('LifecycleManager', () => {
@@ -13,7 +14,7 @@ describe('LifecycleManager', () => {
     plugin: Plugin<unknown>
   ): InternalPlugin<unknown> => ({
     plugin,
-    state: 'registered'
+    state: PluginState.Registered
   });
 
   describe('initialize', () => {
@@ -221,7 +222,7 @@ describe('LifecycleManager', () => {
       };
 
       const internal = createInternalPlugin(plugin);
-      internal.state = 'ready';
+      internal.state = PluginState.Ready;
       const plugins = new Map([['p1', internal]]);
 
       await manager.destroy(plugins, ['p1'], new ErrorBoundary('isolate'));
@@ -238,7 +239,7 @@ describe('LifecycleManager', () => {
       };
 
       const internal = createInternalPlugin(plugin);
-      internal.state = 'ready';
+      internal.state = PluginState.Ready;
       const plugins = new Map([['p1', internal]]);
 
       await manager.destroy(plugins, ['p1'], new ErrorBoundary('isolate'));
@@ -258,7 +259,7 @@ describe('LifecycleManager', () => {
       };
 
       const internal = createInternalPlugin(plugin);
-      internal.state = 'ready';
+      internal.state = PluginState.Ready;
       const plugins = new Map([['p1', internal]]);
 
       await manager.destroy(plugins, ['p1'], new ErrorBoundary('isolate'));
@@ -303,7 +304,7 @@ describe('LifecycleManager', () => {
       };
 
       const internal = createInternalPlugin(plugin);
-      internal.state = 'ready';
+      internal.state = PluginState.Ready;
       const plugins = new Map([['p1', internal]]);
 
       await expect(
@@ -358,7 +359,7 @@ describe('LifecycleManager', () => {
       };
 
       const internal = createInternalPlugin(plugin);
-      internal.state = 'ready';
+      internal.state = PluginState.Ready;
       const plugins = new Map([['p1', internal]]);
 
       // p2 doesn't exist in plugins map

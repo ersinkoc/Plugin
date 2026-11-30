@@ -7,7 +7,7 @@
  * @module event-bus
  */
 
-import type { EventMap, Unsubscribe } from '@oxog/types';
+import type { Unsubscribe } from '@oxog/types';
 import type { EventHandler, WildcardHandler, PatternHandler } from './types.js';
 
 /**
@@ -43,7 +43,7 @@ import type { EventHandler, WildcardHandler, PatternHandler } from './types.js';
  * unsub();
  * ```
  */
-export class EventBus<TEvents extends EventMap> {
+export class EventBus<TEvents extends object> {
   private handlers = new Map<string, Array<EventHandler<unknown>>>();
   private wildcardHandlers = new Array<WildcardHandler>();
   private patternHandlers = new Map<string, Array<PatternHandler>>();

@@ -5,7 +5,6 @@
  */
 
 import type { PluginFactory } from './types.js';
-import { KernelState } from './types.js';
 
 /**
  * Create a type-safe plugin factory.

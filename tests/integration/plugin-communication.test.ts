@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { createKernel } from '../../src/index';
-import type { Plugin, EventMap, Kernel } from '../../src/index.js';
+import type { Plugin, EventMap } from '../../src/index.js';
 
 interface TestContext {
   messages?: string[];
@@ -117,7 +117,7 @@ describe('Plugin Communication Integration', () => {
         install() {},
         async onInit(context) {
           context.eventsReceived = 0;
-          kernel.onWildcard((event, payload) => {
+          kernel.onWildcard((event, _payload) => {
             allEvents.push(event);
             context.eventsReceived = (context.eventsReceived || 0) + 1;
           });
@@ -152,8 +152,7 @@ describe('Plugin Communication Integration', () => {
         version: '1.0.0',
         install() {},
         async onInit() {
-          // @ts-expect-error - onPattern is internal API but used for testing
-          kernel.onPattern('user:*', (event, payload) => {
+          kernel.onPattern('user:*', (event, _payload) => {
             userEvents.push(event);
           });
         }
@@ -222,15 +221,18 @@ describe('Plugin Communication Integration', () => {
         }
       };
 
+      let logSeenByApi: unknown;
+      let apiKernel: Record<string, unknown> | undefined;
       const apiPlugin: Plugin<TestContext> = {
         name: 'api',
         version: '1.0.0',
         dependencies: ['logger'],
-        install() {},
-        async onInit(context, pluginKernel) {
-          // Use logger from kernel
-          const k = pluginKernel as Kernel<TestContext> & { log?: (...args: unknown[]) => void };
-          expect(k.log).toBeDefined();
+        install(kernel) {
+          apiKernel = kernel;
+        },
+        async onInit() {
+          // Plugins reach the kernel API through the reference captured in install()
+          logSeenByApi = apiKernel?.log;
         }
       };
 
@@ -238,6 +240,7 @@ describe('Plugin Communication Integration', () => {
       kernel.use(apiPlugin);
       await kernel.init();
 
+      expect(typeof logSeenByApi).toBe('function');
       expect((kernel as any).log).toBeDefined();
     });
 

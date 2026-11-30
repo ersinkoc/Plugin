@@ -29,7 +29,8 @@ export type ErrorStrategy = 'isolate' | 'fail-fast' | 'collect';
  * });
  * ```
  */
-export interface KernelConfig<TContext, TEvents extends EventMap> {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so callers can pass their event map
+export interface KernelConfig<TContext, TEvents extends object> {
   /** Initial shared context value */
   context?: TContext;
 
@@ -62,6 +63,7 @@ export interface KernelConfig<TContext, TEvents extends EventMap> {
  * every upstream method available.
  */
 export type InstallableKernel<TContext = unknown> = Kernel<TContext> &
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- plugins attach arbitrary APIs in install()
   Record<string, any>;
 
 /**
@@ -76,8 +78,13 @@ export type InstallableKernel<TContext = unknown> = Kernel<TContext> &
  */
 export interface Plugin<TContext = unknown>
   extends Omit<UpstreamPlugin<TContext>, 'install'> {
-  /** Called when plugin is registered with the kernel */
-  install: (kernel: InstallableKernel<TContext>) => void;
+  /**
+   * Called when plugin is registered with the kernel.
+   *
+   * Declared with method syntax so a context-agnostic `Plugin` can be used
+   * with a kernel that has a specific context type.
+   */
+  install(kernel: InstallableKernel<TContext>): void;
 }
 
 /**

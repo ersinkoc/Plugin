@@ -22,7 +22,7 @@ describe('dependency resolver regression: F6 - getGraph() returns a snapshot', (
     r.addPlugin('api', ['database']);
 
     const graph = r.getGraph();
-    graph.api.push('does-not-exist');
+    graph.api!.push('does-not-exist');
 
     expect(r.getGraph().api).toEqual(['database']);
     expect(() => r.resolve()).not.toThrow();
@@ -44,7 +44,7 @@ describe('dependency resolver regression: F6 - getGraph() returns a snapshot', (
 
     const g1 = r.getGraph();
     const g2 = r.getGraph();
-    g1.a.push('mutated');
+    g1.a!.push('mutated');
 
     expect(g2.a).toEqual(['b']);
   });
@@ -67,7 +67,7 @@ describe('dependency resolver regression: F6 - getGraph() returns a snapshot', (
       install() {}
     } as Plugin);
 
-    kernel.getDependencyGraph().api.push('phantom');
+    kernel.getDependencyGraph().api!.push('phantom');
 
     await expect(kernel.init()).resolves.toBeUndefined();
     expect(kernel.isInitialized()).toBe(true);

@@ -150,7 +150,7 @@ describe('F16: README Quick Start', () => {
 
 describe('F13: definePlugin', () => {
   it('should return the factory unchanged', () => {
-    const factory = (options: { level: string }) => ({
+    const factory = (_options: { level: string }) => ({
       name: 'p',
       version: '1.0.0',
       install() {}
