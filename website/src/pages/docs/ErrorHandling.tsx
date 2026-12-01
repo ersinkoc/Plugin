@@ -1,6 +1,8 @@
 import { CodeBlock } from '@/components/code/CodeBlock';
 
-const isolateCode = `// Strategy 1: Isolate (default)
+const isolateCode = `import { createKernel } from '@oxog/plugin';
+
+// Strategy 1: Isolate (default)
 // Plugin errors don't affect others
 const kernel = createKernel({
   errorStrategy: 'isolate',
@@ -22,7 +24,7 @@ try {
 }`;
 
 const collectCode = `// Strategy 3: Collect
-// Collect all errors, throw aggregate at the end
+// Initialize every plugin, then throw an AggregateError
 const kernel = createKernel({
   errorStrategy: 'collect'
 });
@@ -38,22 +40,15 @@ try {
 const pluginErrorCode = `const safePlugin: Plugin = {
   name: 'safe',
   version: '1.0.0',
-  
   install(kernel) {
     // ...
   },
-  
-  // Handle errors from this plugin
+
+  // Called when one of this plugin's hooks throws,
+  // before the kernel's onError handler
   onError(error) {
     // Log to monitoring service
     reportToMonitoring(error);
-    
-    // Attempt recovery
-    this.recover();
-  },
-  
-  recover() {
-    // Custom recovery logic
   }
 };`;
 

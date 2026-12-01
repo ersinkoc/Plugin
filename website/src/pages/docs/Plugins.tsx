@@ -5,24 +5,23 @@ const basicPluginCode = `import type { Plugin } from '@oxog/plugin';
 const myPlugin: Plugin = {
   name: 'my-plugin',
   version: '1.0.0',
-  
-  // Called synchronously when plugin is registered
+
+  // Called synchronously by kernel.use()
   install(kernel) {
     kernel.myFeature = { ready: false };
   },
-  
-  // Called asynchronously during kernel.init()
+
+  // Called during kernel.init(), in dependency order; receives the context
   async onInit(context) {
-    await loadResources();
-    kernel.myFeature.ready = true;
+    await loadResources(context);
   },
-  
-  // Called asynchronously during kernel.destroy()
+
+  // Called during kernel.destroy() or when the plugin is unregistered
   async onDestroy() {
     await cleanup();
   },
-  
-  // Called when an error occurs in this plugin
+
+  // Called when one of this plugin's hooks throws
   onError(error) {
     console.error('Plugin error:', error);
   }
@@ -33,6 +32,9 @@ const pluginWithDepsCode = `const databasePlugin: Plugin = {
   version: '1.0.0',
   install(kernel) {
     kernel.db = createDatabase();
+  },
+  async onInit() {
+    console.log('database ready');
   }
 };
 
@@ -41,70 +43,77 @@ const cachePlugin: Plugin = {
   version: '1.0.0',
   dependencies: ['database'], // Depends on database
   install(kernel) {
-    // Database is already installed
+    // install() runs as soon as use() is called, so kernel.db exists
+    // here only because the database plugin was registered first
     kernel.cache = createCache(kernel.db);
+  },
+  async onInit() {
+    console.log('cache ready');
   }
 };
 
 const kernel = createKernel();
-kernel.use(cachePlugin); // Order doesn't matter
 kernel.use(databasePlugin);
+kernel.use(cachePlugin);
 
-// init() will call onInit in correct order:
-// 1. database
-// 2. cache
+// init() calls onInit in dependency order, regardless of registration order:
+// database ready
+// cache ready
 await kernel.init();`;
 
-const pluginFactoryCode = `import { definePlugin } from '@oxog/plugin';
+const pluginFactoryCode = `import { createKernel, definePlugin } from '@oxog/plugin';
 
-const createLoggerPlugin = definePlugin<AppContext>((options: {
+interface LoggerOptions {
   level: 'debug' | 'info' | 'warn' | 'error';
   prefix?: string;
-}) => ({
+}
+
+const createLoggerPlugin = definePlugin((options: LoggerOptions) => ({
   name: 'logger',
   version: '1.0.0',
-  
   install(kernel) {
     const prefix = options.prefix || '[LOG]';
     kernel.logger = {
-      debug: (...args) => 
+      debug: (...args: unknown[]) =>
         options.level === 'debug' && console.log(prefix, ...args),
-      info: (...args) => 
+      info: (...args: unknown[]) =>
         ['debug', 'info'].includes(options.level) && console.info(prefix, ...args),
-      error: (...args) => console.error(prefix, ...args),
+      error: (...args: unknown[]) => console.error(prefix, ...args),
     };
   }
 }));
 
 // Use the factory
 const kernel = createKernel();
-kernel.use(createLoggerPlugin({ level: 'info', prefix: '[APP]' }));`;
+kernel.use(createLoggerPlugin({ level: 'info', prefix: '[APP]' }));
+kernel.logger.info('ready'); // [APP] ready`;
 
-const pluginQueriesCode = `const kernel = createKernel();
-kernel.use(pluginA).use(pluginB).use(pluginC);
+const pluginQueriesCode = `// Using databasePlugin and cachePlugin from above
+const kernel = createKernel();
+kernel.use(databasePlugin).use(cachePlugin);
 
 // Check if plugin is registered
-if (kernel.hasPlugin('logger')) {
-  console.log('Logger is available');
+if (kernel.hasPlugin('cache')) {
+  console.log('Cache is available');
 }
 
 // Get plugin by name
-const logger = kernel.getPlugin('logger');
-if (logger) {
-  console.log(\`Logger v\${logger.version}\`);
+const cache = kernel.getPlugin('cache');
+if (cache) {
+  console.log(\`cache v\${cache.version}\`); // cache v1.0.0
 }
 
 // List all plugins
 const plugins = kernel.listPlugins();
-console.log(\`\${plugins.length} plugins registered\`);
+console.log(\`\${plugins.length} plugins registered\`); // 2 plugins registered
 
-// Get plugin names
+// Get plugin names (registration order)
 const names = kernel.getPluginNames();
-// ['pluginA', 'pluginB', 'pluginC']
+// ['database', 'cache']
 
 // Get dependency graph
 const graph = kernel.getDependencyGraph();
-// { cache: ['database'], database: [] }`;
+// { database: [], cache: ['database'] }`;
 
 export function Plugins() {
   return (
@@ -141,12 +150,12 @@ export function Plugins() {
             <tr className="border-b border-[hsl(var(--border))]">
               <td className="py-2 pr-4 font-semibold text-[hsl(var(--foreground))]">Init</td>
               <td className="py-2 pr-4 font-mono">onInit(context)</td>
-              <td className="py-2">Async, called on kernel.init()</td>
+              <td className="py-2">Sync or async, called on kernel.init() (or right after use() once the kernel is ready)</td>
             </tr>
             <tr className="border-b border-[hsl(var(--border))]">
               <td className="py-2 pr-4 font-semibold text-[hsl(var(--foreground))]">Destroy</td>
               <td className="py-2 pr-4 font-mono">onDestroy()</td>
-              <td className="py-2">Async, called on kernel.destroy()</td>
+              <td className="py-2">Sync or async, called on kernel.destroy() or unregister</td>
             </tr>
             <tr className="border-b border-[hsl(var(--border))]">
               <td className="py-2 pr-4 font-semibold text-[hsl(var(--foreground))]">Error</td>
@@ -159,8 +168,9 @@ export function Plugins() {
 
       <h2 className="text-2xl font-semibold mt-12 mb-4">Plugin Dependencies</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Plugins can declare dependencies on other plugins. The kernel will automatically 
-        resolve and order them:
+        Plugins can declare dependencies on other plugins. <code className="text-[hsl(var(--primary))]">onInit()</code> hooks
+        run in dependency order; <code className="text-[hsl(var(--primary))]">install()</code> runs immediately on
+        <code className="text-[hsl(var(--primary))]">use()</code>, in registration order:
       </p>
       <CodeBlock code={pluginWithDepsCode} language="typescript" />
 

@@ -1,6 +1,8 @@
 import { CodeBlock } from '@/components/code/CodeBlock';
 
-const contextCode = `interface AppContext {
+const contextCode = `import { createKernel, type Plugin } from '@oxog/plugin';
+
+interface AppContext {
   config: {
     apiUrl: string;
     timeout: number;
@@ -45,24 +47,36 @@ kernel.updateContext({
   config: { ...ctx.config, timeout: 10000 }
 });`;
 
-const deepUpdateCode = `// Deep update (preserves nested values)
-// Only updates specified properties, keeps others intact
+const deepUpdateCode = `import { createKernel } from '@oxog/plugin';
 
-interface Context {
+interface Settings {
   config: { db: string; api: string; cache: string };
 }
 
-// Initial: { config: { db: 'localhost', api: 'http://localhost', cache: 'memory' } }
+const kernel = createKernel<Settings>({
+  context: { config: { db: 'localhost', api: 'http://localhost', cache: 'memory' } }
+});
 
-// With updateContext (SHALLOW) - loses api and cache!
-kernel.updateContext({ config: { db: 'postgres://prod' } });
-// Result: { config: { db: 'postgres://prod' } } // api and cache are LOST!
+// updateContext() is SHALLOW: nested objects are replaced,
+// so you must pass the whole nested object
+kernel.updateContext({
+  config: { ...kernel.getContext().config, db: 'postgres://prod' }
+});
 
-// With deepUpdateContext (DEEP) - preserves api and cache
-kernel.deepUpdateContext({ config: { db: 'postgres://prod' } });
-// Result: { config: { db: 'postgres://prod', api: 'http://localhost', cache: 'memory' } }`;
+// deepUpdateContext() is DEEP: pass only what changes
+kernel.deepUpdateContext({ config: { cache: 'redis' } });
 
-const sharedStateCode = `interface AppContext {
+console.log(kernel.getContext());
+// { config: { db: 'postgres://prod', api: 'http://localhost', cache: 'redis' } }`;
+
+const sharedStateCode = `import type { Plugin } from '@oxog/plugin';
+
+interface User {
+  id: string;
+  name: string;
+}
+
+interface AppContext {
   state: {
     user: User | null;
     theme: 'light' | 'dark';
@@ -72,7 +86,6 @@ const sharedStateCode = `interface AppContext {
 const authPlugin: Plugin<AppContext> = {
   name: 'auth',
   version: '1.0.0',
-  
   install(kernel) {
     kernel.setUser = (user: User) => {
       const ctx = kernel.getContext();
@@ -87,13 +100,13 @@ const authPlugin: Plugin<AppContext> = {
 const uiPlugin: Plugin<AppContext> = {
   name: 'ui',
   version: '1.0.0',
-  
   install(kernel) {
-    // React to auth changes
-    kernel.on('auth:login', ({ user }) => {
-      // Update UI with user info
+    // React to auth changes (payloads are unknown inside plugins)
+    kernel.on('auth:login', (payload) => {
+      const { user } = payload as { user: User };
+      console.log('Welcome,', user.name);
     });
-    
+
     // Read current state
     kernel.getCurrentUser = () => {
       return kernel.getContext().state.user;
@@ -133,7 +146,7 @@ export function Context() {
       <h3 className="text-xl font-semibold mt-8 mb-4">Deep Updates</h3>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
         For nested objects, use <code className="text-[hsl(var(--primary))]">deepUpdateContext()</code> to
-        recursively merge without losing existing nested values:
+        recursively merge a partial object without losing existing nested values:
       </p>
       <CodeBlock code={deepUpdateCode} language="typescript" />
 

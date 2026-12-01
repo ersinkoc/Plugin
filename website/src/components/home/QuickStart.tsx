@@ -1,12 +1,12 @@
 import { CodeBlock } from '@/components/code/CodeBlock';
 
-const quickStartCode = `import { createKernel } from '@oxog/plugin';
+const quickStartCode = `import { createKernel, type Plugin } from '@oxog/plugin';
 
-const loggerPlugin = {
+const loggerPlugin: Plugin = {
   name: 'logger',
   version: '1.0.0',
   install(kernel) {
-    kernel.log = (msg) => console.log('[LOG]', msg);
+    kernel.log = (msg: string) => console.log('[LOG]', msg);
   },
   async onInit() {
     console.log('Logger initialized');
@@ -15,9 +15,9 @@ const loggerPlugin = {
 
 const kernel = createKernel();
 kernel.use(loggerPlugin);
+await kernel.init(); // Logger initialized
 
-await kernel.init();
-kernel.log('Hello from plugin!');`;
+kernel.log('Hello from plugin!'); // [LOG] Hello from plugin!`;
 
 export function QuickStart() {
   return (
@@ -27,7 +27,7 @@ export function QuickStart() {
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Quick Start</h2>
           <p className="text-[hsl(var(--muted-foreground))] max-w-2xl mx-auto">
-            Create your first plugin system in seconds with our fluent builder API.
+            Register a plugin, initialize the kernel, and use what the plugin installed.
           </p>
         </div>
 

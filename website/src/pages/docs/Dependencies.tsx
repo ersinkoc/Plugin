@@ -1,6 +1,8 @@
 import { CodeBlock } from '@/components/code/CodeBlock';
 
-const dependencyCode = `const database: Plugin = {
+const dependencyCode = `import { createKernel, type Plugin } from '@oxog/plugin';
+
+const database: Plugin = {
   name: 'database',
   version: '1.0.0',
   install(kernel) { /* ... */ }
@@ -41,43 +43,51 @@ await kernel.destroy();`;
 
 const graphCode = `const graph = kernel.getDependencyGraph();
 // {
+//   api: ['cache', 'database'],
 //   database: [],
-//   cache: ['database'],
-//   api: ['cache', 'database']
+//   cache: ['database']
 // }`;
 
 const circularErrorCode = `// This will throw an error
 const pluginA: Plugin = {
   name: 'a',
+  version: '1.0.0',
   dependencies: ['b'],
-  // ...
+  install() {}
 };
 
 const pluginB: Plugin = {
   name: 'b',
+  version: '1.0.0',
   dependencies: ['a'], // Circular!
-  // ...
+  install() {}
 };
 
+const kernel = createKernel();
 kernel.use(pluginA).use(pluginB);
-await kernel.init(); // Throws: Circular dependency detected: a -> b -> a`;
+await kernel.init(); // Throws PluginError: Circular dependency detected: a -> b -> a`;
 
 const missingErrorCode = `// This will throw an error
 const myPlugin: Plugin = {
   name: 'my-plugin',
+  version: '1.0.0',
   dependencies: ['non-existent'], // Not registered
-  // ...
+  install() {}
 };
 
+const kernel = createKernel();
 kernel.use(myPlugin);
-await kernel.init(); // Throws: Missing dependency: 'non-existent' required by 'my-plugin'`;
+await kernel.init(); // Throws PluginError: Missing dependency: 'non-existent' required by 'my-plugin'`;
 
 const dynamicDepsCode = `// Dependencies are also validated for dynamic plugins
+const kernel = createKernel();
+kernel.use(database); // the database plugin from above
 await kernel.init();
 
 // This throws immediately - 'missing' is not registered
 kernel.use({
   name: 'late-plugin',
+  version: '1.0.0',
   dependencies: ['missing'],
   install() {}
 }); // Throws: Missing dependency: 'missing' required by 'late-plugin'
@@ -85,6 +95,7 @@ kernel.use({
 // This works - 'database' is already initialized
 kernel.use({
   name: 'late-api',
+  version: '1.0.0',
   dependencies: ['database'],
   install() {},
   async onInit() {
@@ -96,11 +107,13 @@ kernel.use({
 await kernel.waitForPlugin('late-api');`;
 
 const dependencyOrderCode = `// Dynamic plugins wait for their dependencies
+const kernel = createKernel();
 await kernel.init();
 
 // Add dependency first (slow init)
 kernel.use({
   name: 'slow-dep',
+  version: '1.0.0',
   install() {},
   async onInit() {
     await new Promise(r => setTimeout(r, 1000));
@@ -111,6 +124,7 @@ kernel.use({
 // Add dependent immediately after
 kernel.use({
   name: 'dependent',
+  version: '1.0.0',
   dependencies: ['slow-dep'],
   install() {},
   async onInit() {

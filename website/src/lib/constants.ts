@@ -1,8 +1,8 @@
 export const PACKAGE_NAME = '@oxog/plugin';
 export const PACKAGE_SHORT_NAME = 'plugin';
-export const GITHUB_REPO = 'ersinkoc/plugin';
+export const GITHUB_REPO = 'ersinkoc/Plugin';
 export const NPM_PACKAGE = '@oxog/plugin';
-export const VERSION = '1.0.1';
+export const VERSION = '1.1.0';
 export const DESCRIPTION = 'Micro-kernel plugin system for the @oxog ecosystem with typed events, lifecycle hooks, and dependency resolution.';
 export const DOMAIN = 'plugin.oxog.dev';
 
@@ -41,8 +41,8 @@ export const SIDEBAR_ITEMS = [
 
 export const FEATURES = [
   {
-    title: 'Zero Dependencies',
-    description: 'No runtime dependencies. Everything implemented from scratch for maximum control and minimal bundle size.',
+    title: 'One Small Dependency',
+    description: 'Depends only on @oxog/types (shared types and error classes), which has no dependencies of its own.',
     icon: 'Sparkles',
   },
   {
@@ -52,7 +52,7 @@ export const FEATURES = [
   },
   {
     title: 'Plugin System',
-    description: 'Micro-kernel architecture with a powerful plugin system. Extend functionality with ease.',
+    description: 'Micro-kernel architecture: plugins install features onto the kernel and share context.',
     icon: 'Puzzle',
   },
   {
@@ -67,7 +67,7 @@ export const FEATURES = [
   },
   {
     title: 'Dependency Resolution',
-    description: 'Automatic topological sorting of plugins. Dependencies are resolved in the correct order.',
+    description: 'Plugins are initialized in dependency order. Missing and circular dependencies are reported.',
     icon: 'GitBranch',
   },
 ];

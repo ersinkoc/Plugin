@@ -13,41 +13,43 @@ await kernel.waitForPlugin('new-plugin');
 kernel.use(plugin1).use(plugin2);
 await kernel.waitForAll();
 
-// Unregister plugin (calls onDestroy)
+// Unregister plugin (waits for onDestroy)
 const removed = await kernel.unregisterAsync('old-plugin');
 console.log('Plugin removed:', removed);
 
-// Replace plugin (unregister + register + init)
+// Replace plugin with a new version (destroy old, install + init new)
 await kernel.replace(updatedPlugin);
 
-// Reload plugin (destroy + init)
+// Reload plugin (onDestroy + onInit)
 await kernel.reload('my-plugin');`;
 
 const safeUnregisterCode = `// Safe unregistration during initialization
-const dbPlugin = {
+let connection: { close(): Promise<void> } | undefined;
+
+const dbPlugin: Plugin = {
   name: 'database',
-  install(kernel) { /* ... */ },
+  version: '1.0.0',
+  install() {},
   async onInit() {
     // Open database connection (takes time)
-    this.connection = await openConnection();
+    connection = await openConnection();
   },
   async onDestroy() {
     // Close connection to prevent leaks
-    await this.connection?.close();
+    await connection?.close();
   }
 };
 
+// The kernel is already initialized, so use() starts onInit in the background
 kernel.use(dbPlugin);
-// Plugin is now initializing (opening connection)
 
 // Safe: unregisterAsync waits for init, then calls onDestroy
 await kernel.unregisterAsync('database');
 // Connection is properly closed, no resource leak!
 
-// Note: sync unregister() also handles this but fire-and-forget
-kernel.unregister('database'); // Also safe, cleanup happens async`;
+// Sync unregister() also cleans up, but does not wait for it`;
 
-const pluginFactoryCode = `import { definePlugin } from '@oxog/plugin';
+const pluginFactoryCode = `import { createKernel, definePlugin } from '@oxog/plugin';
 
 interface LoggerOptions {
   level: 'debug' | 'info' | 'warn' | 'error';
@@ -55,14 +57,12 @@ interface LoggerOptions {
   transport?: (level: string, message: string) => void;
 }
 
-const createLoggerPlugin = definePlugin<AppContext, LoggerOptions>((options) => ({
+const createLoggerPlugin = definePlugin((options: LoggerOptions) => ({
   name: 'logger',
   version: '1.0.0',
-  
   install(kernel) {
     const prefix = options.prefix || '[LOG]';
-    const transport = options.transport || console.log;
-    
+    const transport = options.transport || ((_level: string, message: string) => console.log(message));
     kernel.log = {
       debug: (msg: string) => options.level === 'debug' && transport('debug', \`\${prefix} \${msg}\`),
       info: (msg: string) => ['debug', 'info'].includes(options.level) && transport('info', \`\${prefix} \${msg}\`),
@@ -72,34 +72,58 @@ const createLoggerPlugin = definePlugin<AppContext, LoggerOptions>((options) => 
   }
 }));
 
+const kernel = createKernel();
+
 // Use with different configurations
 kernel.use(createLoggerPlugin({ level: 'info' }));
 // or
-kernel.use(createLoggerPlugin({ 
-  level: 'debug', 
-  prefix: '[APP]',
-  transport: (level, msg) => sendToServer({ level, msg })
-}));`;
+// kernel.use(createLoggerPlugin({
+//   level: 'debug',
+//   prefix: '[APP]',
+//   transport: (level, msg) => sendToServer({ level, msg })
+// }));
 
-const compositePluginCode = `const createFullStackPlugin = definePlugin((options) => ({
-  name: 'fullstack',
+kernel.log.info('started'); // [LOG] started`;
+
+const compositePluginCode = `import { createKernel, definePlugin } from '@oxog/plugin';
+
+const createDatabasePlugin = definePlugin((options: { url: string }) => ({
+  name: 'database',
   version: '1.0.0',
-  dependencies: [],
-  
   install(kernel) {
-    // Register sub-plugins
-    kernel.use(createDatabasePlugin(options.db));
-    kernel.use(createCachePlugin(options.cache));
-    kernel.use(createApiPlugin(options.api));
-    
-    // Expose unified API
-    kernel.app = {
-      db: kernel.db,
-      cache: kernel.cache,
-      api: kernel.api,
-    };
+    kernel.db = { url: options.url };
   }
-}));`;
+}));
+
+const createCachePlugin = definePlugin((options: { ttl: number }) => ({
+  name: 'cache',
+  version: '1.0.0',
+  dependencies: ['database'],
+  install(kernel) {
+    kernel.cache = { ttl: options.ttl };
+  }
+}));
+
+const createAppPlugin = definePlugin(
+  (options: { db: { url: string }; cache: { ttl: number } }) => ({
+    name: 'app',
+    version: '1.0.0',
+    install(kernel) {
+      // Register sub-plugins from inside install()
+      kernel.use(createDatabasePlugin(options.db));
+      kernel.use(createCachePlugin(options.cache));
+
+      // Expose unified API
+      kernel.app = { db: kernel.db, cache: kernel.cache };
+    }
+  })
+);
+
+const kernel = createKernel();
+kernel.use(createAppPlugin({ db: { url: 'postgres://localhost' }, cache: { ttl: 60 } }));
+await kernel.init();
+
+console.log(kernel.getPluginNames()); // ['app', 'database', 'cache']`;
 
 const testingCode = `import { createKernel } from '@oxog/plugin';
 import { describe, it, expect, vi } from 'vitest';

@@ -2,24 +2,36 @@ import { CodeBlock } from '@/components/code/CodeBlock';
 
 const createKernelCode = `function createKernel<
   TContext = unknown,
-  TEvents extends EventMap = EventMap
->(options?: KernelOptions<TContext, TEvents>): KernelInstance<TContext, TEvents>`;
+  TEvents extends object = EventMap
+>(options?: {
+  context?: TContext;
+  errorStrategy?: 'isolate' | 'fail-fast' | 'collect';
+  onError?: (error: Error, pluginName: string) => void;
+  onBeforeInit?: () => void | Promise<void>;
+  onAfterInit?: () => void | Promise<void>;
+  onBeforeDestroy?: () => void | Promise<void>;
+  onAfterDestroy?: () => void | Promise<void>;
+}): KernelInstance<TContext, TEvents>`;
 
-const definePluginCode = `function definePlugin<TContext, TOptions = unknown>(
+const definePluginCode = `function definePlugin<TContext = unknown, TOptions = unknown>(
   factory: (options: TOptions) => Plugin<TContext>
 ): (options: TOptions) => Plugin<TContext>`;
 
 const pluginInterfaceCode = `interface Plugin<TContext = unknown> {
-  name: string;
-  version: string;
-  dependencies?: string[];
-  install(kernel: Kernel<TContext>): void;
+  readonly name: string;
+  readonly version: string;
+  readonly dependencies?: readonly string[];
+  install(kernel: InstallableKernel<TContext>): void;
   onInit?(context: TContext): MaybePromise<void>;
   onDestroy?(): MaybePromise<void>;
   onError?(error: Error): void;
-}`;
+}
 
-const kernelInterfaceCode = `interface KernelInstance<TContext, TEvents> {
+// The kernel passed to install(): the Kernel interface from @oxog/types
+// plus whatever properties plugins attach to it
+type InstallableKernel<TContext = unknown> = Kernel<TContext> & Record<string, any>;`;
+
+const kernelInterfaceCode = `class KernelInstance<TContext, TEvents extends object> {
   // Plugin Management
   use(plugin: Plugin<TContext>): this;
   useAll(plugins: Plugin<TContext>[]): this;
@@ -37,24 +49,27 @@ const kernelInterfaceCode = `interface KernelInstance<TContext, TEvents> {
   isDestroyed(): boolean;
 
   // Plugin Queries
-  getPlugin<T>(name: string): T | undefined;
+  getPlugin<T extends Plugin<TContext> = Plugin<TContext>>(name: string): T | undefined;
   hasPlugin(name: string): boolean;
   listPlugins(): ReadonlyArray<Plugin<TContext>>;
   getPluginNames(): string[];
   getDependencyGraph(): Record<string, string[]>;
 
-  // Events (includes internal events like plugin:init, kernel:ready)
-  on<K extends keyof TEvents>(event: K, handler: (payload: TEvents[K]) => void): Unsubscribe;
-  once<K extends keyof TEvents>(event: K, handler: (payload: TEvents[K]) => void): Unsubscribe;
-  off<K extends keyof TEvents>(event: K, handler: (payload: TEvents[K]) => void): void;
-  emit<K extends keyof TEvents>(event: K, payload: TEvents[K]): void;
+  // Events. E = TEvents plus the built-in events (plugin:init, kernel:ready, ...)
+  on<K extends keyof E>(event: K, handler: (payload: E[K]) => void): Unsubscribe;
+  once<K extends keyof E>(event: K, handler: (payload: E[K]) => void): Unsubscribe;
+  off<K extends keyof E>(event: K, handler: (payload: E[K]) => void): void;
+  emit<K extends keyof E>(event: K, payload: E[K]): void;
   onWildcard(handler: (event: string, payload: unknown) => void): Unsubscribe;
   onPattern(pattern: string, handler: (event: string, payload: unknown) => void): Unsubscribe;
 
   // Context
   getContext(): TContext;
   updateContext(partial: Partial<TContext>): void;
-  deepUpdateContext(partial: Partial<TContext>): void;
+  deepUpdateContext(partial: DeepPartial<TContext>): void;
+
+  // Properties attached by plugins in install(), e.g. kernel.db
+  [key: string]: any;
 }`;
 
 export function API() {
@@ -100,7 +115,17 @@ export function API() {
               <tr className="border-b border-[hsl(var(--border))]">
                 <td className="py-2 pr-4 font-mono">options.onError</td>
                 <td className="py-2 pr-4 font-mono">Function</td>
-                <td className="py-2">Global error handler</td>
+                <td className="py-2">Global error handler, called with (error, pluginName)</td>
+              </tr>
+              <tr className="border-b border-[hsl(var(--border))]">
+                <td className="py-2 pr-4 font-mono">options.onBeforeInit / onAfterInit</td>
+                <td className="py-2 pr-4 font-mono">Function</td>
+                <td className="py-2">Called around init()</td>
+              </tr>
+              <tr className="border-b border-[hsl(var(--border))]">
+                <td className="py-2 pr-4 font-mono">options.onBeforeDestroy / onAfterDestroy</td>
+                <td className="py-2 pr-4 font-mono">Function</td>
+                <td className="py-2">Called around destroy()</td>
               </tr>
             </tbody>
           </table>
@@ -182,10 +207,10 @@ export function API() {
       {/* Kernel Interface */}
       <section className="mb-16">
         <h2 className="text-2xl font-semibold mb-4 pb-2 border-b border-[hsl(var(--border))]">
-          KernelInstance Interface
+          KernelInstance
         </h2>
         <p className="text-[hsl(var(--muted-foreground))] mb-4">
-          The full API available on kernel instances.
+          The class returned by <code className="text-[hsl(var(--primary))]">createKernel()</code>; also exported.
         </p>
         <CodeBlock code={kernelInterfaceCode} language="typescript" />
       </section>
@@ -196,15 +221,17 @@ export function API() {
           Type Exports
         </h2>
         <p className="text-[hsl(var(--muted-foreground))] mb-4">
-          Types exported from @oxog/plugin:
+          Other exports from @oxog/plugin:
         </p>
         <ul className="list-disc list-inside text-[hsl(var(--muted-foreground))] space-y-2">
           <li><code className="text-[hsl(var(--primary))]">Plugin&lt;TContext&gt;</code> - Plugin interface</li>
-          <li><code className="text-[hsl(var(--primary))]">Kernel&lt;TContext&gt;</code> - Kernel interface</li>
+          <li><code className="text-[hsl(var(--primary))]">InstallableKernel&lt;TContext&gt;</code> - Kernel passed to install()</li>
+          <li><code className="text-[hsl(var(--primary))]">Kernel&lt;TContext&gt;</code> - Kernel interface (from @oxog/types)</li>
           <li><code className="text-[hsl(var(--primary))]">EventMap</code> - Event type map</li>
           <li><code className="text-[hsl(var(--primary))]">ErrorStrategy</code> - Error handling strategy</li>
           <li><code className="text-[hsl(var(--primary))]">PluginFactory</code> - Plugin factory type</li>
-          <li><code className="text-[hsl(var(--primary))]">KernelState</code> - Kernel lifecycle state</li>
+          <li><code className="text-[hsl(var(--primary))]">KernelState</code> - Kernel lifecycle state enum</li>
+          <li><code className="text-[hsl(var(--primary))]">PluginError</code> - Error class for plugin failures (from @oxog/types)</li>
           <li><code className="text-[hsl(var(--primary))]">MaybePromise&lt;T&gt;</code> - T | Promise&lt;T&gt;</li>
           <li><code className="text-[hsl(var(--primary))]">Unsubscribe</code> - () =&gt; void</li>
         </ul>

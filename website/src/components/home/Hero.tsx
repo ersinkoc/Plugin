@@ -21,7 +21,7 @@ export function Hero() {
 
         {/* Title */}
         <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-6">
-          <span className="text-[hsl(var(--foreground))]">Zero-Dependency </span>
+          <span className="text-[hsl(var(--foreground))]">Micro-Kernel </span>
           <span className="gradient-text">Plugin</span>
           <br />
           <span className="gradient-text">System</span>
@@ -29,8 +29,8 @@ export function Hero() {
 
         {/* Description */}
         <p className="max-w-2xl mx-auto text-lg md:text-xl text-[hsl(var(--muted-foreground))] mb-10">
-          Type-safe micro-kernel architecture with events, lifecycle hooks, and dependency resolution. 
-          The plugin system you need for building extensible applications.
+          Type-safe micro-kernel architecture with events, lifecycle hooks, and dependency resolution
+          for building extensible applications.
         </p>
 
         {/* CTA Buttons */}

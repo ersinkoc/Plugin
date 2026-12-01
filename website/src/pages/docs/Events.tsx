@@ -1,6 +1,8 @@
 import { CodeBlock } from '@/components/code/CodeBlock';
 
-const typedEventsCode = `interface MyEvents {
+const typedEventsCode = `import { createKernel } from '@oxog/plugin';
+
+interface MyEvents {
   'user:login': { userId: string; timestamp: number };
   'user:logout': { userId: string };
   'data:update': { key: string; value: unknown };
@@ -15,9 +17,9 @@ const unsubscribe = kernel.on('user:login', (payload) => {
 });
 
 // Emit events
-kernel.emit('user:login', { 
-  userId: 'user_123', 
-  timestamp: Date.now() 
+kernel.emit('user:login', {
+  userId: 'user_123',
+  timestamp: Date.now()
 });
 
 // Unsubscribe when done
@@ -29,11 +31,11 @@ kernel.once('user:logout', (payload) => {
 });
 
 // You can also cancel a once subscription before it fires
-const handler = (payload) => console.log('Ready!', payload);
-kernel.once('app:ready', handler);
+const handler = (payload: MyEvents['data:update']) => console.log('Updated:', payload.key);
+kernel.once('data:update', handler);
 
 // Cancel before the event fires
-kernel.off('app:ready', handler); // Works correctly with once()`;
+kernel.off('data:update', handler); // Works correctly with once()`;
 
 const wildcardCode = `// Subscribe to all events
 kernel.onWildcard((event, payload) => {
@@ -45,38 +47,52 @@ kernel.onPattern('user:*', (event, payload) => {
   console.log(\`User event: \${event}\`, payload);
 });`;
 
-const pluginEventsCode = `const analyticsPlugin: Plugin<{}, AppEvents> = {
+const pluginEventsCode = `import { createKernel, type Plugin } from '@oxog/plugin';
+
+interface AppEvents {
+  'user:login': { userId: string; timestamp: number };
+  'user:logout': { userId: string };
+}
+
+// Inside install(), event payloads are typed as unknown:
+// narrow them with your event map.
+const analyticsPlugin: Plugin = {
   name: 'analytics',
   version: '1.0.0',
-  
   install(kernel) {
-    // Subscribe to user events
     kernel.on('user:login', (payload) => {
-      trackEvent('login', { userId: payload.userId });
+      const { userId } = payload as AppEvents['user:login'];
+      console.log('[analytics] login', userId);
     });
-    
+
     kernel.on('user:logout', (payload) => {
-      trackEvent('logout', { userId: payload.userId });
+      const { userId } = payload as AppEvents['user:logout'];
+      console.log('[analytics] logout', userId);
     });
   }
 };
 
-const authPlugin: Plugin<{}, AppEvents> = {
+const authPlugin: Plugin = {
   name: 'auth',
   version: '1.0.0',
-  
   install(kernel) {
     kernel.login = async (userId: string) => {
       // ... perform login
       kernel.emit('user:login', { userId, timestamp: Date.now() });
     };
-    
+
     kernel.logout = async (userId: string) => {
       // ... perform logout
       kernel.emit('user:logout', { userId });
     };
   }
-};`;
+};
+
+const kernel = createKernel<{}, AppEvents>();
+kernel.use(analyticsPlugin).use(authPlugin);
+await kernel.init();
+
+await kernel.login('user_123'); // [analytics] login user_123`;
 
 export function Events() {
   return (
@@ -197,14 +213,14 @@ export function Events() {
         The event bus automatically prevents duplicate handler registration.
         If you register the same handler function multiple times, it will only be called once per event:
       </p>
-      <CodeBlock code={`const handler = (payload) => console.log(payload);
+      <CodeBlock code={`const handler = (payload: MyEvents['data:update']) => console.log(payload);
 
 // Register same handler twice
-kernel.on('event', handler);
-kernel.on('event', handler);
+kernel.on('data:update', handler);
+kernel.on('data:update', handler);
 
 // Handler will only be called once
-kernel.emit('event', { data: 'test' });`} language="typescript" />
+kernel.emit('data:update', { key: 'theme', value: 'dark' });`} language="typescript" />
     </article>
   );
 }

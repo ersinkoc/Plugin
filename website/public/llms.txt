@@ -3,18 +3,18 @@
 ## Package Identity
 
 **npm:** `@oxog/plugin`
-**GitHub:** `https://github.com/ersinkoc/plugin`
+**GitHub:** `https://github.com/ersinkoc/Plugin`
 **Website:** `https://plugin.oxog.dev`
 **Author:** Ersin Koç
 **License:** MIT
 
 ## Overview
 
-Micro-kernel plugin system for the @oxog ecosystem. Features: typed events, lifecycle hooks (install → init → destroy), automatic dependency resolution via topological sort, configurable error boundaries (isolate/fail-fast/collect), shared context management, and fluent chainable API.
+Micro-kernel plugin system for the @oxog ecosystem. Features: typed events, lifecycle hooks (install → init → destroy), automatic dependency resolution via topological sort, configurable error boundaries (isolate/fail-fast/collect), shared context management, and chainable `use()`.
 
 **Runtime:** Universal (Node.js >= 18, modern browsers)
 **Module:** ESM + CJS
-**Bundle:** < 4KB gzipped core, < 6KB total
+**Bundle:** ~3.3KB gzipped (ESM build), plus @oxog/types (~1.2KB gzipped)
 **Dependencies:** ONLY `@oxog/types` at runtime
 
 ## Quick Start
@@ -30,7 +30,7 @@ kernel.use({
   name: 'logger',
   version: '1.0.0',
   install(kernel) {
-    kernel.log = (...args) => console.log(...args);
+    kernel.log = (...args: unknown[]) => console.log(...args);
   }
 });
 
@@ -38,7 +38,7 @@ kernel.use({
 await kernel.init();
 
 // Use plugin
-(kernel as any).log('Hello!');
+kernel.log('Hello!'); // plugin-added properties are typed as any
 
 // Cleanup
 await kernel.destroy();
@@ -70,7 +70,7 @@ Factory function creating KernelInstance.
 - `isDestroyed(): boolean` - State check
 
 **Queries:**
-- `getPlugin<T>(name): T | undefined` - Get plugin
+- `getPlugin<T extends Plugin>(name): T | undefined` - Get plugin
 - `hasPlugin(name): boolean` - Check existence
 - `listPlugins(): Plugin[]` - All plugins
 - `getPluginNames(): string[]` - All names
@@ -86,22 +86,25 @@ Factory function creating KernelInstance.
 
 **Context:**
 - `getContext(): TContext` - Get shared state
-- `updateContext(partial): void` - Merge partial
+- `updateContext(partial): void` - Shallow merge
+- `deepUpdateContext(partial): void` - Deep merge (arrays are replaced)
 
 **Dynamic:**
-- `unregister(name): Promise<boolean>` - Remove plugin
+- `unregister(name): boolean` - Remove plugin (cleanup runs in background)
+- `unregisterAsync(name): Promise<boolean>` - Remove plugin and wait for `onDestroy()`
+- `waitForPlugin(name)`, `waitForAll()` - Wait for plugins added after `init()`
 - `replace(plugin): Promise<void>` - Swap plugin
 - `reload(name): Promise<void>` - Re-init plugin
 
 ## Plugin Interface
 
 ```typescript
-interface Plugin<TContext> {
-  name: string;              // Unique identifier
-  version: string;           // Semver
-  dependencies?: string[];   // Required plugins
+interface Plugin<TContext = unknown> {
+  readonly name: string;                      // Unique identifier
+  readonly version: string;                   // Semver
+  readonly dependencies?: readonly string[];  // Required plugins
 
-  install(kernel: Kernel<TContext>): void;  // Called on use()
+  install(kernel: InstallableKernel<TContext>): void;  // Called on use(), in registration order
   onInit?(context: TContext): MaybePromise<void>;  // After deps ready
   onDestroy?(): MaybePromise<void>;  // On destroy/unregister
   onError?(error: Error): void;  // On plugin error
@@ -132,6 +135,8 @@ interface Events {
 const kernel = createKernel<{}, Events>();
 kernel.on('user:login', (p) => console.log(p.userId)); // Type safe
 ```
+
+Inside a plugin's `install(kernel)`, event payloads are `unknown`; narrow them with your event map.
 
 **Wildcard/pattern:**
 - `'*'` - All events
@@ -210,21 +215,25 @@ Built-in events emitted:
 
 **unregister():** Calls `onDestroy()` if inited, then removes.
 
-**replace():** Unregister + register + init if ready.
+**replace():** Destroy the old plugin, install the new one, init if ready.
 
 **reload():** Call `onDestroy()` then `onInit()` on same plugin.
 
 ## Type Exports
 
-From `@oxog/types`:
-- `Plugin<TContext>`
+From `@oxog/plugin`:
+- `Plugin<TContext>` (install() receives an `InstallableKernel`; upstream `@oxog/types` plugins are accepted)
+- `InstallableKernel<TContext>`
+- `KernelInstance` class, `createKernel()`, `definePlugin()`
+
+Re-exported from `@oxog/types`:
 - `Kernel<TContext>`
 - `PluginError`
 - `MaybePromise<T>`
 - `Unsubscribe`
 - `EventMap`
 
-From `@oxog/plugin`:
+Also from `@oxog/plugin`:
 - `KernelState` enum: Created, Initializing, Ready, Destroying, Destroyed
 - `ErrorStrategy`: 'isolate' | 'fail-fast' | 'collect'
 - `PluginFactory<T, TOptions>`
@@ -253,7 +262,7 @@ await kernel.init();
 // Publisher
 kernel.emit('data:update', { key: 'x', value: 1 });
 
-// Subscriber
+// Subscriber (on a kernel created with createKernel<{}, { 'data:update': { key: string; value: number } }>())
 kernel.on('data:update', ({ key, value }) => {
   console.log(key, value);
 });
@@ -262,7 +271,8 @@ kernel.on('data:update', ({ key, value }) => {
 **Conditional loading:**
 ```typescript
 if (featureEnabled) {
-  await kernel.use(featurePlugin);
+  kernel.use(featurePlugin);
+  await kernel.waitForPlugin(featurePlugin.name); // if the kernel is already initialized
 }
 ```
 
@@ -276,7 +286,7 @@ if (featureEnabled) {
 
 ## Testing
 
-100% coverage required. Tests in `tests/` with Vitest.
+Tests in `tests/` with Vitest.
 
 Unit: `tests/unit/*.test.ts`
 Integration: `tests/integration/*.test.ts`

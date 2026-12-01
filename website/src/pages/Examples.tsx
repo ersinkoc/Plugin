@@ -7,11 +7,11 @@ const examples = [
     id: 'basic',
     title: 'Basic Kernel',
     category: 'Getting Started',
-    code: `import { createKernel } from '@oxog/plugin';
+    code: `import { createKernel, type Plugin } from '@oxog/plugin';
 
 const kernel = createKernel();
 
-const helloPlugin = {
+const helloPlugin: Plugin = {
   name: 'hello',
   version: '1.0.0',
   install(kernel) {
@@ -47,7 +47,7 @@ kernel.use({
   version: '1.0.0',
   install(kernel) {
     const ctx = kernel.getContext();
-    console.log('Environment:', ctx.env);
+    console.log('Environment:', ctx.env); // Environment: development
   }
 });`,
   },
@@ -75,54 +75,62 @@ kernel.use({
   }
 });
 
-// Consumer plugin
+// Consumer plugin (payloads are unknown inside plugins)
 kernel.use({
   name: 'analytics',
   version: '1.0.0',
   install(kernel) {
-    kernel.on('user:login', ({ userId }) => {
+    kernel.on('user:login', (payload) => {
+      const { userId } = payload as AppEvents['user:login'];
       console.log('User logged in:', userId);
     });
   }
 });
 
 await kernel.init();
-kernel.login('user_123');`,
+kernel.login('user_123'); // User logged in: user_123`,
   },
   {
     id: 'dependencies',
     title: 'Plugin Dependencies',
     category: 'Dependencies',
-    code: `import { createKernel } from '@oxog/plugin';
+    code: `import { createKernel, type Plugin } from '@oxog/plugin';
 
-const database = {
+const database: Plugin = {
   name: 'database',
   version: '1.0.0',
   install(kernel) {
-    kernel.db = { query: async (sql) => ({ rows: [] }) };
+    kernel.db = { query: async (sql: string, ...params: unknown[]) => ({ rows: [] }) };
   },
   async onInit() {
     console.log('Database connected');
   }
 };
 
-const userService = {
+const userService: Plugin = {
   name: 'user-service',
   version: '1.0.0',
   dependencies: ['database'],
   install(kernel) {
     kernel.users = {
-      async find(id) {
+      async find(id: string) {
+        // kernel.db is looked up when find() is called, not during install()
         return kernel.db.query('SELECT * FROM users WHERE id = ?', id);
       }
     };
+  },
+  async onInit() {
+    console.log('User service ready');
   }
 };
 
 const kernel = createKernel();
-kernel.use(userService); // Order doesn't matter
+kernel.use(userService); // Registration order doesn't matter here
 kernel.use(database);
-await kernel.init(); // database init first, then user-service`,
+
+await kernel.init();
+// Database connected
+// User service ready`,
   },
   {
     id: 'error-handling',
@@ -160,8 +168,8 @@ kernel.use({
 
 await kernel.init();
 // Output:
-// [risky] Something went wrong!
 // Plugin-level error handler: Something went wrong!
+// [risky] Something went wrong!
 // Safe plugin initialized`,
   },
   {
@@ -181,9 +189,9 @@ const createLogger = definePlugin<unknown, LoggerOptions>((options) => ({
   install(kernel) {
     const prefix = options.prefix || '[LOG]';
     kernel.log = {
-      debug: (msg) => options.level === 'debug' && console.log(prefix, msg),
-      info: (msg) => ['debug', 'info'].includes(options.level) && console.info(prefix, msg),
-      error: (msg) => console.error(prefix, msg),
+      debug: (msg: string) => options.level === 'debug' && console.log(prefix, msg),
+      info: (msg: string) => ['debug', 'info'].includes(options.level) && console.info(prefix, msg),
+      error: (msg: string) => console.error(prefix, msg),
     };
   }
 }));
@@ -192,7 +200,7 @@ const kernel = createKernel();
 kernel.use(createLogger({ level: 'info', prefix: '[APP]' }));
 await kernel.init();
 
-kernel.log.info('Application started');`,
+kernel.log.info('Application started'); // [APP] Application started`,
   },
   {
     id: 'dynamic-plugins',
@@ -228,8 +236,8 @@ await kernel.replace({
 
 console.log(kernel.hotFeature); // 'upgraded'
 
-// Unregister plugin
-await kernel.unregister('hot-module');`,
+// Unregister plugin and wait for its cleanup
+await kernel.unregisterAsync('hot-module');`,
   },
   {
     id: 'lifecycle-hooks',
@@ -256,7 +264,7 @@ const kernel = createKernel({
 kernel.use({
   name: 'app',
   version: '1.0.0',
-  install(kernel) {
+  install() {
     console.log('Plugin installed');
   },
   async onInit(ctx) {

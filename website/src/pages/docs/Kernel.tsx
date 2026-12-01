@@ -5,7 +5,9 @@ const basicKernelCode = `import { createKernel } from '@oxog/plugin';
 // Simple usage
 const kernel = createKernel();`;
 
-const typedKernelCode = `interface AppContext {
+const typedKernelCode = `import { createKernel } from '@oxog/plugin';
+
+interface AppContext {
   env: 'development' | 'production';
   debug: boolean;
 }
@@ -20,7 +22,10 @@ const kernel = createKernel<AppContext, AppEvents>({
     env: 'development',
     debug: true
   }
-});`;
+});
+
+kernel.on('app:start', ({ timestamp }) => console.log('started at', timestamp));
+kernel.emit('app:start', { timestamp: Date.now() });`;
 
 const configuredKernelCode = `const kernel = createKernel({
   context: { env: 'production' },
@@ -44,7 +49,7 @@ const configuredKernelCode = `const kernel = createKernel({
 
 const lifecycleCode = `const kernel = createKernel();
 
-// Register plugins
+// Register plugins (pluginA and pluginB are Plugin objects)
 kernel.use(pluginA).use(pluginB);
 
 // Initialize all plugins
@@ -123,6 +128,16 @@ export function Kernel() {
               <td className="py-2 pr-4 font-mono">() =&gt; void | Promise</td>
               <td className="py-2">Called after initialization</td>
             </tr>
+            <tr className="border-b border-[hsl(var(--border))]">
+              <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">onBeforeDestroy</td>
+              <td className="py-2 pr-4 font-mono">() =&gt; void | Promise</td>
+              <td className="py-2">Called before destruction</td>
+            </tr>
+            <tr className="border-b border-[hsl(var(--border))]">
+              <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">onAfterDestroy</td>
+              <td className="py-2 pr-4 font-mono">() =&gt; void | Promise</td>
+              <td className="py-2">Called after destruction</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -139,7 +154,7 @@ export function Kernel() {
         <li><strong className="text-[hsl(var(--foreground))]">Initializing</strong> - Plugins are being initialized (new plugins cannot be added)</li>
         <li><strong className="text-[hsl(var(--foreground))]">Ready</strong> - All plugins initialized, kernel is active (dynamic plugins allowed)</li>
         <li><strong className="text-[hsl(var(--foreground))]">Destroying</strong> - Plugins are being destroyed</li>
-        <li><strong className="text-[hsl(var(--foreground))]">Destroyed</strong> - Kernel is no longer usable</li>
+        <li><strong className="text-[hsl(var(--foreground))]">Destroyed</strong> - Kernel is no longer usable (<code className="text-[hsl(var(--primary))]">use()</code> throws)</li>
       </ul>
 
       <div className="bg-[hsl(var(--muted))] rounded-lg p-4 mt-4">
