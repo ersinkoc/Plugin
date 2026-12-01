@@ -414,3 +414,51 @@ describe('EventBus', () => {
     });
   });
 });
+
+describe('EventBus unsubscribe edge cases', () => {
+  it('unsubscribing after clear() is a no-op', () => {
+    const bus = new EventBus<TestEvents>();
+    const handler = vi.fn();
+    const patternHandler = vi.fn();
+    const off = bus.on('user:logout', handler);
+    const offPattern = bus.onPattern('user:*', patternHandler);
+
+    bus.clear();
+
+    expect(() => off()).not.toThrow();
+    expect(() => offPattern()).not.toThrow();
+    bus.emit('user:logout', { userId: '1' });
+    expect(handler).not.toHaveBeenCalled();
+    expect(patternHandler).not.toHaveBeenCalled();
+  });
+
+  it('registers a wildcard handler once and unsubscribing twice is a no-op', () => {
+    const bus = new EventBus<TestEvents>();
+    const handler = vi.fn();
+    const off = bus.onWildcard(handler);
+    const offDuplicate = bus.onWildcard(handler);
+
+    bus.emit('user:logout', { userId: '1' });
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    off();
+    offDuplicate();
+    bus.emit('user:logout', { userId: '2' });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('registers a pattern handler once and unsubscribing twice is a no-op', () => {
+    const bus = new EventBus<TestEvents>();
+    const handler = vi.fn();
+    const off = bus.onPattern('user:*', handler);
+    const offDuplicate = bus.onPattern('user:*', handler);
+
+    bus.emit('user:logout', { userId: '1' });
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    off();
+    offDuplicate();
+    bus.emit('user:logout', { userId: '2' });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});

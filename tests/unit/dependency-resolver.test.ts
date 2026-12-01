@@ -382,3 +382,14 @@ describe('DependencyResolver', () => {
     });
   });
 });
+
+describe('DependencyResolver.detectCycle on acyclic graphs', () => {
+  it('returns null after walking a dependency chain without a cycle', () => {
+    const resolver = new DependencyResolver();
+    resolver.addPlugin('a', ['b']);
+    resolver.addPlugin('b', ['c']);
+    resolver.addPlugin('c');
+
+    expect(resolver.detectCycle()).toBeNull();
+  });
+});

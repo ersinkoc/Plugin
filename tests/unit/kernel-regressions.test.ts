@@ -324,3 +324,57 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
     await kernel.destroy();
   });
 });
+describe('kernel: unregister() of an initializing plugin', () => {
+  it('swallows a rejecting onDestroy run after the pending init settles', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+
+    try {
+      const destroy = vi.fn(() => Promise.reject(new Error('cleanup failed')));
+      const kernel = createKernel<Ctx>();
+      await kernel.init();
+
+      // Registered after init(): the kernel starts its onInit right away.
+      kernel.use({
+        name: 'slow',
+        version: '1.0.0',
+        install() {},
+        async onInit() {
+          await new Promise((r) => setTimeout(r, 10));
+        },
+        onDestroy: destroy
+      } as Plugin<Ctx>);
+
+      expect(kernel.unregister('slow')).toBe(true);
+
+      await new Promise((r) => setTimeout(r, 40));
+      expect(destroy).toHaveBeenCalledTimes(1);
+      expect(unhandled).toEqual([]);
+
+      await kernel.destroy();
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+});
+
+describe('kernel: reload() of a plugin that is not ready', () => {
+  it('does not run any hook before the kernel has initialized', async () => {
+    const kernel = createKernel<Ctx>();
+    const init = vi.fn();
+    const destroy = vi.fn();
+    kernel.use({
+      name: 'not-ready',
+      version: '1.0.0',
+      install() {},
+      onInit: init,
+      onDestroy: destroy
+    } as Plugin<Ctx>);
+
+    await kernel.reload('not-ready');
+
+    expect(init).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
+  });
+});
