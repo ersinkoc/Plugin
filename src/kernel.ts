@@ -105,7 +105,7 @@ export class KernelInstance<TContext, TEvents extends object> {
   ): void {
     // Safe cast: CombinedEvents always includes InternalKernelEvents
     this.events.emit(
-      event as keyof CombinedEvents<TEvents>,
+      event,
       payload as CombinedEvents<TEvents>[keyof CombinedEvents<TEvents>]
     );
   }
@@ -232,7 +232,8 @@ export class KernelInstance<TContext, TEvents extends object> {
         const initPromise = this.initializeWithDependencies(plugin.name);
         this.pendingInits.set(plugin.name, initPromise);
         // Clean up after completion
-        initPromise.finally(() => {
+        // initializeWithDependencies never rejects: failures become plugin:error events
+        void initPromise.finally(() => {
           this.pendingInits.delete(plugin.name);
         });
       }

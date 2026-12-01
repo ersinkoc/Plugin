@@ -16,7 +16,7 @@
 - **Context Management** - Shared state between plugins
 - **Dynamic Plugins** - Add, remove, replace, and reload at runtime
 - **Fluent API** - Chainable method calls
-- **Zero Dependencies** - Only `@oxog/types` at runtime
+- **Zero Dependencies** - The few `@oxog/types` pieces it uses are bundled in
 - **Universal** - Works in Node.js >= 18 and modern browsers
 - **Tiny Bundle** - < 4KB gzipped core, < 6KB total
 

@@ -32,7 +32,7 @@ function tracked(
     onDestroy() {
       if (phase === 'onDestroy') log.push(name);
     }
-  } as Plugin<Ctx>;
+  };
 }
 
 describe('kernel regression: F1 - destroy order follows dependencies', () => {
@@ -109,7 +109,7 @@ describe('kernel regression: F2 - plugin lifecycle events fire on init/destroy',
       onInit() {
         throw new Error('boom');
       }
-    } as Plugin<Ctx>);
+    });
 
     await kernel.init();
     expect(initEvents).toEqual(['good']);
@@ -204,7 +204,7 @@ describe('kernel regression: F9 - unregister() never leaks an unhandled rejectio
         onDestroy() {
           return Promise.reject(new Error('cleanup failed'));
         }
-      } as Plugin<Ctx>);
+      });
 
       await kernel.init();
       expect(kernel.unregister('leaky')).toBe(true);
@@ -236,7 +236,7 @@ describe('kernel regression: F9 - unregister() never leaks an unhandled rejectio
           ran = true;
           throw new Error('sync cleanup failed');
         }
-      } as Plugin<Ctx>);
+      });
 
       await kernel.init();
       expect(() => kernel.unregister('thrower')).not.toThrow();
@@ -267,7 +267,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
         inits.push('db');
         acquired.push('db-connection');
       }
-    } as Plugin<Ctx>);
+    });
     kernel.use({
       name: 'broken',
       version: '1.0.0',
@@ -275,7 +275,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
       onInit() {
         throw new Error('cannot connect');
       }
-    } as Plugin<Ctx>);
+    });
 
     await expect(kernel.init()).rejects.toThrow(AggregateError);
     expect(inits).toEqual(['db']);
@@ -300,7 +300,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
       onInit() {
         attempts.push('stable');
       }
-    } as Plugin<Ctx>);
+    });
 
     let brokenAttempts = 0;
     kernel.use({
@@ -312,7 +312,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
         brokenAttempts += 1;
         if (brokenAttempts === 1) throw new Error('first attempt fails');
       }
-    } as Plugin<Ctx>);
+    });
 
     await expect(kernel.init()).rejects.toThrow(AggregateError);
 
@@ -344,7 +344,7 @@ describe('kernel: unregister() of an initializing plugin', () => {
           await new Promise((r) => setTimeout(r, 10));
         },
         onDestroy: destroy
-      } as Plugin<Ctx>);
+      });
 
       expect(kernel.unregister('slow')).toBe(true);
 
@@ -370,7 +370,7 @@ describe('kernel: reload() of a plugin that is not ready', () => {
       install() {},
       onInit: init,
       onDestroy: destroy
-    } as Plugin<Ctx>);
+    });
 
     await kernel.reload('not-ready');
 

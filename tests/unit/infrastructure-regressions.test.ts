@@ -13,7 +13,6 @@ import { describe, it, expect } from 'vitest';
 import { DependencyResolver } from '../../src/dependency-resolver';
 import { ContextManager } from '../../src/context-manager';
 import { createKernel } from '../../src/index';
-import type { Plugin } from '@oxog/types';
 
 describe('dependency resolver regression: F6 - getGraph() returns a snapshot', () => {
   it('does not let a caller mutate the internal graph', () => {
@@ -59,13 +58,13 @@ describe('dependency resolver regression: F6 - getGraph() returns a snapshot', (
 
   it('kernel.getDependencyGraph() cannot corrupt a later init()', async () => {
     const kernel = createKernel();
-    kernel.use({ name: 'database', version: '1.0.0', install() {} } as Plugin);
+    kernel.use({ name: 'database', version: '1.0.0', install() {} });
     kernel.use({
       name: 'api',
       version: '1.0.0',
       dependencies: ['database'],
       install() {}
-    } as Plugin);
+    });
 
     kernel.getDependencyGraph().api!.push('phantom');
 
@@ -176,7 +175,7 @@ describe('context manager regression: F8 - the context object keeps its identity
       onInit(ctx) {
         held = ctx;
       }
-    } as Plugin<{ hits: number }>);
+    });
 
     await kernel.init();
     kernel.updateContext({ hits: 5 });

@@ -99,7 +99,7 @@ export class ErrorBoundary {
       return await fn();
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
-      await this.handleError(pluginName, plugin as Plugin<unknown>, err);
+      await this.handleError(pluginName, plugin, err);
 
       // Always re-throw so caller knows initialization failed
       // Caller decides whether to continue based on strategy
@@ -116,6 +116,7 @@ export class ErrorBoundary {
    *
    * @internal
    */
+  // eslint-disable-next-line @typescript-eslint/require-await -- awaited by withBoundary; kept async so the rethrow timing stays the same
   private async handleError(
     pluginName: string,
     plugin: Plugin<unknown>,

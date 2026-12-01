@@ -121,7 +121,7 @@ describe('KernelInstance', () => {
         async onInit() {
           await initPromise;
         }
-      } as any);
+      });
 
       // Start init but don't await it
       const initResult = kernel.init();
@@ -585,7 +585,7 @@ describe('KernelInstance', () => {
         name: 'test',
         version: '1.0.0',
         install: () => {}
-      } as any);
+      });
 
       await kernel.init();
 
@@ -616,7 +616,7 @@ describe('KernelInstance', () => {
         name: 'dynamic',
         version: '1.0.0',
         install: () => {}
-      } as any);
+      });
 
       // Wait for initialization to complete
       await kernel.waitForPlugin('dynamic');
@@ -644,7 +644,7 @@ describe('KernelInstance', () => {
         onInit() {
           throw error;
         }
-      } as any);
+      });
 
       // Wait for plugin to finish (will fail)
       await kernel.waitForPlugin('failing');
@@ -683,7 +683,7 @@ describe('KernelInstance', () => {
         context: { config: { db: 'localhost', api: 'http://localhost' } }
       });
 
-      kernel.deepUpdateContext({ config: { db: 'postgres://prod' } } as any);
+      kernel.deepUpdateContext({ config: { db: 'postgres://prod' } });
 
       expect(kernel.getContext()).toEqual({
         config: { db: 'postgres://prod', api: 'http://localhost' }
@@ -709,7 +709,7 @@ describe('KernelInstance', () => {
 
       kernel.deepUpdateContext({
         level1: { level2: { a: 10 } }
-      } as any);
+      });
 
       expect(kernel.getContext()).toEqual({
         level1: {
@@ -725,6 +725,7 @@ describe('KernelInstance', () => {
       const kernel = new KernelInstance<TestContext, TestEvents>();
 
       kernel.use(createTestPlugin('test'));
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       const removed = await kernel.unregister('test');
 
       expect(removed).toBe(true);
@@ -734,6 +735,7 @@ describe('KernelInstance', () => {
     it('should return false for non-existent plugin', async () => {
       const kernel = new KernelInstance<TestContext, TestEvents>();
 
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       const removed = await kernel.unregister('nonexistent');
 
       expect(removed).toBe(false);
@@ -754,6 +756,7 @@ describe('KernelInstance', () => {
 
       kernel.use(plugin);
       await kernel.init();
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       await kernel.unregister('test');
 
       expect(destroyed).toBe(true);
@@ -1496,6 +1499,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
 
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- tests a plugin that throws a non-Error
           throw 'String error message';
         }
       };

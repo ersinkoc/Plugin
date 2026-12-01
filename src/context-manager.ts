@@ -101,7 +101,7 @@ export class ContextManager<TContext> {
   deepUpdate(partial: DeepPartial<TContext>): void {
     const merged = this.deepMerge(this.context, partial) as TContext;
     // Same reason as update(): keep the top-level object identity stable.
-    this.context = Object.assign(this.context as object, merged) as TContext;
+    this.context = Object.assign(this.context as object, merged);
   }
 
   /**
@@ -125,7 +125,7 @@ export class ContextManager<TContext> {
 
     // If source is an array, return a copy of the array (replace, don't merge)
     if (Array.isArray(source)) {
-      return [...source];
+      return [...(source as unknown[])];
     }
 
     // If target is not an object or is null or is an array, return a shallow copy of source
@@ -136,7 +136,7 @@ export class ContextManager<TContext> {
     // Both are plain objects - merge recursively
     const result: Record<string, unknown> = { ...(target as Record<string, unknown>) };
 
-    for (const key of Object.keys(source as Record<string, unknown>)) {
+    for (const key of Object.keys(source)) {
       const sourceValue = (source as Record<string, unknown>)[key];
       const targetValue = result[key];
 

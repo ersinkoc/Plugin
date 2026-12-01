@@ -140,7 +140,7 @@ export class EventBus<TEvents extends object> {
     const wrapped: EventHandler<TEvents[K]> = (payload) => {
       // Clean up the mapping and the registration BEFORE invoking, so a
       // re-entrant emit() from inside the handler cannot fire it twice.
-      byEvent!.delete(typedHandler);
+      byEvent.delete(typedHandler);
       // Remove from handlers using wrapped (which is what's registered)
       this.off(event, wrapped);
       // Call original handler

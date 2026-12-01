@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- No runtime dependencies: `@oxog/types` is bundled into the build, JavaScript and type declarations alike, so installing `@oxog/plugin` installs nothing else. The public API and its types are unchanged; `PluginError`, `Kernel`, `MaybePromise`, `Unsubscribe` and `EventMap` are still exported, now from this package's own declarations.
+- `PluginError` exported by `@oxog/plugin` is now a bundled copy of the class from `@oxog/types`. Errors thrown by the kernel are instances of it, so `instanceof PluginError` with `PluginError` imported from `@oxog/plugin` keeps working, but `instanceof` against `PluginError` (or `OxogError`, or `isPluginError()`) from `@oxog/types` is false for them. Check `error.name === 'PluginError'` or `error.code === 'PLUGIN_ERROR'` when mixing the two packages. The interfaces (`Kernel`, `Plugin`) stay structural, so upstream `@oxog/types` plugins and kernels are still accepted.
+- `engines.node` is `>=18` (was `>=18.0.0`, same range).
+
+### Internal
+- Tooling: adopted oxog-standard (TypeScript 5.9, the shared ESLint 10 config with type-aware rules for `src` and `tests`, the managed package check with publint, attw and packed-archive type and smoke tests, the managed CI and tag-triggered publish workflows).
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed

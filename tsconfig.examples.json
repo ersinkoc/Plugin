@@ -1,9 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "noEmit": true,
-    "rootDir": ".",
-    "types": [],
+    "types": ["node"],
     "baseUrl": ".",
     "paths": {
       "@oxog/plugin": ["./src/index.ts"]

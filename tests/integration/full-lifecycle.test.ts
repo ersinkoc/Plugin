@@ -87,6 +87,7 @@ describe('Full Lifecycle Integration', () => {
         }
       };
 
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       await kernel.use(latePlugin);
       expect(lifecycle).toContain('late:onInit');
 
@@ -335,14 +336,17 @@ describe('Full Lifecycle Integration', () => {
       await kernel.init();
 
       // Add after init
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       await kernel.use(plugin1);
       expect(kernel.hasPlugin('p1')).toBe(true);
 
       // Add another
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       await kernel.use(plugin2);
       expect(kernel.hasPlugin('p2')).toBe(true);
 
       // Remove
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       const removed = await kernel.unregister('p1');
       expect(removed).toBe(true);
       expect(kernel.hasPlugin('p1')).toBe(false);

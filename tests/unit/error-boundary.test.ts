@@ -241,6 +241,7 @@ describe('ErrorBoundary', () => {
 
       await expect(
         globalBoundary.withBoundary('test', plugin, async () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- tests a plugin that throws a non-Error
           throw 'string error';
         })
       ).rejects.toThrow();
@@ -256,6 +257,7 @@ describe('ErrorBoundary', () => {
 
       await expect(
         boundary.withBoundary('test', plugin, async () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- tests a plugin that throws a non-Error
           throw null;
         })
       ).rejects.toThrow();

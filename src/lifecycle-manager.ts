@@ -9,7 +9,7 @@
 
 import type { InternalPlugin } from './types.js';
 import { PluginState } from './types.js';
-import { ErrorBoundary } from './error-boundary.js';
+import { type ErrorBoundary } from './error-boundary.js';
 
 /**
  * Orchestrates plugin lifecycle operations.
@@ -73,7 +73,7 @@ export class LifecycleManager<TContext> {
       try {
         await errorBoundary.withBoundary(name, internal.plugin, async () => {
           if (internal.plugin.onInit) {
-            await internal.plugin.onInit!(context);
+            await internal.plugin.onInit(context);
           }
         });
 
@@ -132,7 +132,7 @@ export class LifecycleManager<TContext> {
       try {
         await errorBoundary.withBoundary(name, internal.plugin, async () => {
           if (internal.plugin.onDestroy) {
-            await internal.plugin.onDestroy!();
+            await internal.plugin.onDestroy();
           }
         });
       } catch (error) {

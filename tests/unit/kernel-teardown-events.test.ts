@@ -19,7 +19,7 @@ const mk = (name: string): Plugin<Ctx> =>
     install() {},
     onInit() {},
     onDestroy() {}
-  }) as Plugin<Ctx>;
+  });
 
 /**
  * unregister() tears a plugin down fire-and-forget, so the plugin:destroy
@@ -128,7 +128,7 @@ describe('kernel regression: F11 - teardown paths emit plugin:destroy', () => {
     const destroyed: string[] = [];
     kernel.on('plugin:destroy', (p) => destroyed.push(p.name));
 
-    kernel.use({ name: 'bare', version: '1.0.0', install() {} } as Plugin<Ctx>);
+    kernel.use({ name: 'bare', version: '1.0.0', install() {} });
     await kernel.init();
 
     await kernel.unregisterAsync('bare');
@@ -152,7 +152,7 @@ describe('kernel regression: F11 - teardown paths emit plugin:destroy', () => {
         onDestroy() {
           throw new Error('cleanup failed');
         }
-      } as Plugin<Ctx>);
+      });
       await kernel.init();
 
       const destroyed: string[] = [];

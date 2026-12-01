@@ -436,6 +436,7 @@ describe('Error Scenarios Integration', () => {
       await kernel.init();
 
       // Add failing plugin after kernel is ready
+      // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
       await kernel.use({
         name: 'bad',
         version: '1.0.0',

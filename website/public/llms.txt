@@ -14,8 +14,8 @@ Micro-kernel plugin system for the @oxog ecosystem. Features: typed events, life
 
 **Runtime:** Universal (Node.js >= 18, modern browsers)
 **Module:** ESM + CJS
-**Bundle:** ~3.3KB gzipped (ESM build), plus @oxog/types (~1.2KB gzipped)
-**Dependencies:** ONLY `@oxog/types` at runtime
+**Bundle:** ~3.4KB gzipped (ESM build), including the bundled `PluginError` from @oxog/types
+**Dependencies:** none at runtime (`@oxog/types` is bundled at build time)
 
 ## Quick Start
 
@@ -230,7 +230,7 @@ From `@oxog/plugin`:
 - `InstallableKernel<TContext>`
 - `KernelInstance` class, `createKernel()`, `definePlugin()`
 
-Re-exported from `@oxog/types`:
+Re-exported from `@oxog/types` (bundled copies; see the CHANGELOG note on `instanceof`):
 - `Kernel<TContext>`
 - `PluginError`
 - `MaybePromise<T>`
@@ -282,7 +282,7 @@ if (featureEnabled) {
 
 ## Constraints
 
-- NO external runtime dependencies (only @oxog/types)
+- NO runtime dependencies (`@oxog/types` is bundled)
 - NO plugin hot-reloading (file watching)
 - NO remote plugin loading
 - NO plugin sandboxing
