@@ -121,12 +121,12 @@ Given: A (no deps), B (deps: [A]), C (deps: [B])
 ## Dependency Resolution
 
 Uses Kahn's algorithm for topological sort. Throws PluginError on:
-- Circular dependencies: `A → B → A`
+- Circular dependencies: `A → B → A` (`pluginName` is a plugin in the cycle; `context.cycle` lists it)
 - Missing dependencies: plugin requires unregistered plugin
 
 ## Event System
 
-**Typed events:** Requires EventMap interface
+**Typed events:** pass an event map (any object type) as the second type argument
 
 ```typescript
 interface Events {
@@ -134,7 +134,11 @@ interface Events {
 }
 const kernel = createKernel<{}, Events>();
 kernel.on('user:login', (p) => console.log(p.userId)); // Type safe
+kernel.on('user:logn', () => {}); // Type error: only Events and built-in kernel events are accepted
 ```
+
+Without an event map (`createKernel()`), or with a map that has a string index signature
+(e.g. `interface Events extends EventMap`), any event name is accepted.
 
 Inside a plugin's `install(kernel)`, event payloads are `unknown`; narrow them with your event map.
 

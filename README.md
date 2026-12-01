@@ -92,6 +92,29 @@ Creates a new micro-kernel instance.
 
 **Returns:** `KernelInstance<TContext, TEvents>`
 
+**Typed events:** with an event map, `on()`, `once()`, `off()` and `emit()` accept only your
+events plus the built-in kernel events (`plugin:install`, `plugin:init`, `plugin:destroy`,
+`plugin:error`, `kernel:init`, `kernel:ready`, `kernel:destroy`, `kernel:destroyed`), so a typo
+is a type error:
+
+```typescript
+const kernel = createKernel<{}, { 'user:login': { userId: string } }>();
+kernel.on('user:login', (p) => p.userId); // ok
+kernel.on('user:logn', () => {});         // type error
+```
+
+Without an event map (`createKernel()`), or with a map that has a string index signature
+(such as `interface Events extends EventMap`), any event name is accepted.
+
+**Known looseness:** `KernelInstance` has a `[key: string]: any` index signature so plugins can
+attach APIs in `install()` (`kernel.db = ...`). As a side effect, any property name type-checks on
+a kernel, including misspelled method names (`kernel.initt()`), and plugin-added properties are
+typed `any`. Removing it would be a breaking change, so it stays for now.
+
+**Errors:** dependency problems throw `PluginError`. For a circular dependency the message lists
+the cycle (`Circular dependency detected: a -> b -> a`), `pluginName` is a plugin in the cycle and
+`context.cycle` holds the cycle as an array.
+
 ### KernelInstance Methods
 
 | Method | Description |

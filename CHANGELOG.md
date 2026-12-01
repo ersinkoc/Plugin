@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+- On a kernel with an explicit event map (`createKernel<Ctx, Events>()`), `on()`, `once()`, `off()` and `emit()` accepted any event name, so typos such as `'user:logn'` compiled. They now accept only your events plus the built-in kernel events (`plugin:*`, `kernel:*`). Kernels without an event map, or with a map that has a string index signature (e.g. `interface Events extends EventMap`), still accept any name, and a typed kernel is still assignable to `Kernel` from `@oxog/types`. Code that emitted or subscribed to events missing from its event map now gets a type error: add those events to the map.
+- A circular-dependency `PluginError` reported `pluginName: 'dependency-resolver'`. It now names a plugin in the cycle (the plugin being added, for `use()` after `init()`), and `error.context.cycle` lists the cycle, as the message does.
+
+### Documentation
+- README notes the `[key: string]: any` index signature on `KernelInstance` (used for plugin-added APIs) as a known looseness.
+- `llms.txt` matches the website copy.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

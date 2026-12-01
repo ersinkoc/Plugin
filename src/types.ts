@@ -1,4 +1,4 @@
-import type { EventMap, Kernel, MaybePromise, Plugin as UpstreamPlugin } from '@oxog/types';
+import type { Kernel, MaybePromise, Plugin as UpstreamPlugin } from '@oxog/types';
 
 /**
  * Error handling strategy for plugin lifecycle.
@@ -203,10 +203,12 @@ export type PluginFactory<TContext, TOptions = unknown> = (
  * Internal kernel events emitted during lifecycle.
  *
  * These events are always available regardless of user-defined events.
+ * Deliberately has no string index signature: with an explicit event map, the
+ * kernel's `on()`/`emit()` accept only the user's events and these.
  *
  * @internal
  */
-export interface InternalKernelEvents extends EventMap {
+export interface InternalKernelEvents {
   'plugin:install': { name: string; version: string };
   'plugin:init': { name: string };
   'plugin:destroy': { name: string };

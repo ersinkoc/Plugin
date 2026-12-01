@@ -110,6 +110,13 @@ export function Events() {
       </p>
       <CodeBlock code={typedEventsCode} language="typescript" />
 
+      <p className="text-[hsl(var(--muted-foreground))] mb-4">
+        With an event map, <code className="text-[hsl(var(--primary))]">on()</code>, <code className="text-[hsl(var(--primary))]">once()</code>,{' '}
+        <code className="text-[hsl(var(--primary))]">off()</code> and <code className="text-[hsl(var(--primary))]">emit()</code> accept only your events and the
+        built-in kernel events, so a typo such as <code className="text-[hsl(var(--primary))]">'user:logn'</code> is a type error. Without an event
+        map (<code className="text-[hsl(var(--primary))]">createKernel()</code>), or with a map that has a string index signature, any event name is accepted.
+      </p>
+
       <h2 className="text-2xl font-semibold mt-12 mb-4">One-time Subscriptions</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
         Use <code className="text-[hsl(var(--primary))]">once()</code> for events that should only be handled once:

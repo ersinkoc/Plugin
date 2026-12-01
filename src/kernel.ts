@@ -64,6 +64,12 @@ import { LifecycleManager } from './lifecycle-manager.js';
  * internal one. For a custom payload on an internal event name, subscribe with
  * `onWildcard()` or `onPattern()`.
  *
+ * `InternalKernelEvents` has no index signature, so with an explicit event map
+ * (no index signature either) the event names are limited to the user's events
+ * plus the built-in kernel events, and a typo such as `'user:logn'` is a type
+ * error. The default map (`EventMap`) keeps its index signature, so an untyped
+ * kernel still accepts any event name.
+ *
  * @internal
  */
 type CombinedEvents<TEvents extends object> = TEvents & InternalKernelEvents;
@@ -89,9 +95,7 @@ export class KernelInstance<TContext, TEvents extends object> {
    * Emit an internal kernel event.
    *
    * Internal events are always valid since CombinedEvents includes
-   * InternalKernelEvents with correct types. The cast is safe because
-   * Omit<TEvents, keyof InternalKernelEvents> & InternalKernelEvents
-   * guarantees internal event keys have InternalKernelEvents types.
+   * InternalKernelEvents with correct types.
    *
    * @internal
    */
@@ -100,7 +104,6 @@ export class KernelInstance<TContext, TEvents extends object> {
     payload: InternalKernelEvents[K]
   ): void {
     // Safe cast: CombinedEvents always includes InternalKernelEvents
-    // with correct types (user events with same names are excluded via Omit)
     this.events.emit(
       event as keyof CombinedEvents<TEvents>,
       payload as CombinedEvents<TEvents>[keyof CombinedEvents<TEvents>]
@@ -837,8 +840,15 @@ export class KernelInstance<TContext, TEvents extends object> {
   on<K extends keyof CombinedEvents<TEvents>>(
     event: K,
     handler: (payload: CombinedEvents<TEvents>[K]) => void
-  ): Unsubscribe {
-    return this.events.on(event, handler);
+  ): Unsubscribe;
+  /**
+   * Compatibility signature, not meant to be called: it keeps a kernel with an
+   * explicit event map assignable to `Kernel<TContext>` from `@oxog/types`
+   * (whose methods take any string). It accepts no event name.
+   */
+  on(event: never, handler: (payload: never) => void): Unsubscribe;
+  on(event: keyof CombinedEvents<TEvents>, handler: (payload: never) => void): Unsubscribe {
+    return this.events.on(event, handler as (payload: unknown) => void);
   }
 
   /**
@@ -893,6 +903,16 @@ export class KernelInstance<TContext, TEvents extends object> {
    * kernel.emit('user:login', { userId: '123', timestamp: Date.now() });
    * ```
    */
+  emit<K extends keyof CombinedEvents<TEvents>>(
+    event: K,
+    payload: CombinedEvents<TEvents>[K]
+  ): void;
+  /**
+   * Compatibility signature, not meant to be called: it keeps a kernel with an
+   * explicit event map assignable to `Kernel<TContext>` from `@oxog/types`
+   * (whose methods take any string). It accepts no event name.
+   */
+  emit(event: never, payload?: unknown): void;
   emit<K extends keyof CombinedEvents<TEvents>>(
     event: K,
     payload: CombinedEvents<TEvents>[K]

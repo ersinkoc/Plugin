@@ -65,7 +65,14 @@ const pluginB: Plugin = {
 
 const kernel = createKernel();
 kernel.use(pluginA).use(pluginB);
-await kernel.init(); // Throws PluginError: Circular dependency detected: a -> b -> a`;
+try {
+  await kernel.init();
+} catch (error) {
+  if (error instanceof PluginError) {
+    console.log(error.message);    // Circular dependency detected: a -> b -> a
+    console.log(error.pluginName); // 'a' - a plugin in the cycle
+  }
+}`;
 
 const missingErrorCode = `// This will throw an error
 const myPlugin: Plugin = {

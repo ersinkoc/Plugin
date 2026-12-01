@@ -101,7 +101,8 @@ export class DependencyResolver {
     if (cycle && cycle.includes(name)) {
       throw new PluginError(
         `Circular dependency detected: ${cycle.join(' -> ')}`,
-        'dependency-resolver'
+        name,
+        { cycle }
       );
     }
   }
@@ -183,9 +184,11 @@ export class DependencyResolver {
     // Check for cycles
     if (result.length !== fullGraph.size) {
       const cycle = this.detectCycle()!;
+      // Report a plugin in the cycle (the first one found), not the resolver.
       throw new PluginError(
         `Circular dependency detected: ${cycle.join(' -> ')}`,
-        'dependency-resolver'
+        cycle[0]!,
+        { cycle }
       );
     }
 
