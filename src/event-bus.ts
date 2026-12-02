@@ -150,7 +150,16 @@ export class EventBus<TEvents extends object> {
     // Store mapping so off() can find the wrapper
     byEvent.set(typedHandler, wrapped as EventHandler<unknown>);
 
-    return this.on(event, wrapped);
+    const unsubscribe = this.on(event, wrapped);
+    return () => {
+      // Drop the mapping too (only if it is still ours): a stale entry would
+      // make a later off() of the same handler look for this dead wrapper and
+      // leave an on() registration of that handler in place.
+      if (byEvent.get(typedHandler) === wrapped) {
+        byEvent.delete(typedHandler);
+      }
+      unsubscribe();
+    };
   }
 
   /**

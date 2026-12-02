@@ -92,6 +92,19 @@ export class KernelInstance<TContext, TEvents extends object> {
   private pendingInits = new Map<string, Promise<void>>();
 
   /**
+   * Settles when the running init() finishes (either way); destroy() waits on
+   * it so teardown never interleaves with initialization.
+   * @internal
+   */
+  private initInFlight?: Promise<void>;
+
+  /**
+   * The running destroy(), shared by overlapping callers.
+   * @internal
+   */
+  private destroyInFlight?: Promise<void>;
+
+  /**
    * Emit an internal kernel event.
    *
    * Internal events are always valid since CombinedEvents includes
@@ -606,6 +619,9 @@ export class KernelInstance<TContext, TEvents extends object> {
 
     this.state = KS.Initializing;
 
+    let settle!: () => void;
+    this.initInFlight = new Promise<void>((resolve) => (settle = resolve));
+
     try {
       if (this.config.onBeforeInit) {
         await this.config.onBeforeInit();
@@ -639,6 +655,9 @@ export class KernelInstance<TContext, TEvents extends object> {
       // Reset state on failure to allow retry
       this.state = KS.Created;
       throw error;
+    } finally {
+      this.initInFlight = undefined;
+      settle();
     }
   }
 
@@ -655,8 +674,25 @@ export class KernelInstance<TContext, TEvents extends object> {
    * console.log('Kernel destroyed');
    * ```
    */
-  async destroy(): Promise<void> {
-    if (this.state === KS.Destroyed) return;
+  destroy(): Promise<void> {
+    if (this.state === KS.Destroyed) return Promise.resolve();
+
+    // Overlapping calls (e.g. SIGINT and SIGTERM handlers) share one teardown,
+    // so every onDestroy runs once. Cleared when it settles, so a failed
+    // destroy() can still be retried.
+    this.destroyInFlight ??= this.runDestroy().finally(() => {
+      this.destroyInFlight = undefined;
+    });
+    return this.destroyInFlight;
+  }
+
+  private async runDestroy(): Promise<void> {
+    // destroy() during init(): let init() settle first. Tearing down now would
+    // let init() carry on afterwards, calling onInit on destroyed plugins and
+    // flipping the kernel back to Ready.
+    if (this.initInFlight) {
+      await this.initInFlight;
+    }
 
     this.state = KS.Destroying;
 

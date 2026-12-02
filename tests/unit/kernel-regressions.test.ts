@@ -378,3 +378,103 @@ describe('kernel: reload() of a plugin that is not ready', () => {
     expect(destroy).not.toHaveBeenCalled();
   });
 });
+
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+describe('kernel regression: destroy() during init()', () => {
+  it('waits for init() to settle instead of interleaving with it', async () => {
+    const log: string[] = [];
+    const gate = deferred();
+    const kernel = createKernel<Ctx>()
+      .use({
+        name: 'a',
+        version: '1.0.0',
+        install() {},
+        async onInit() {
+          log.push('init:a');
+          await gate.promise;
+        },
+        onDestroy: () => void log.push('destroy:a')
+      })
+      .use(tracked('b', ['a'], log, 'onInit'));
+
+    const init = kernel.init();
+    const destroy = kernel.destroy();
+    gate.resolve();
+    await Promise.all([init, destroy]);
+
+    expect(log).toEqual(['init:a', 'b', 'destroy:a']);
+    expect(kernel.isDestroyed()).toBe(true);
+    expect(kernel.isInitialized()).toBe(false);
+  });
+
+  it('still tears down when the init() it waited for fails', async () => {
+    const destroyed: string[] = [];
+    const gate = deferred();
+    const kernel = createKernel<Ctx>({ errorStrategy: 'fail-fast' })
+      .use({
+        name: 'a',
+        version: '1.0.0',
+        install() {},
+        async onInit() {
+          await gate.promise;
+          throw new Error('boom');
+        },
+        onDestroy: () => void destroyed.push('a')
+      })
+      .use(tracked('b', ['a'], destroyed, 'onDestroy'));
+
+    const init = kernel.init();
+    const destroy = kernel.destroy();
+    gate.resolve();
+
+    await expect(init).rejects.toThrow('boom');
+    await destroy;
+    expect(destroyed).toEqual(['b', 'a']);
+    expect(kernel.isDestroyed()).toBe(true);
+  });
+});
+
+describe('kernel regression: overlapping destroy() calls', () => {
+  it('run every onDestroy and onAfterDestroy once', async () => {
+    const onDestroy = vi.fn();
+    const onAfterDestroy = vi.fn();
+    const gate = deferred();
+    const kernel = createKernel<Ctx>({
+      onBeforeDestroy: () => gate.promise,
+      onAfterDestroy
+    }).use({ name: 'db', version: '1.0.0', install() {}, onDestroy });
+    await kernel.init();
+
+    const calls = [kernel.destroy(), kernel.destroy()];
+    gate.resolve();
+    await Promise.all(calls);
+
+    expect(onDestroy).toHaveBeenCalledTimes(1);
+    expect(onAfterDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('can be retried after a failed destroy()', async () => {
+    const onDestroy = vi.fn();
+    let fail = true;
+    const kernel = createKernel<Ctx>({
+      onBeforeDestroy() {
+        if (fail) {
+          fail = false;
+          throw new Error('hook failed');
+        }
+      }
+    }).use({ name: 'db', version: '1.0.0', install() {}, onDestroy });
+    await kernel.init();
+
+    await expect(kernel.destroy()).rejects.toThrow('hook failed');
+    await kernel.destroy();
+
+    expect(onDestroy).toHaveBeenCalledTimes(1);
+    expect(kernel.isDestroyed()).toBe(true);
+  });
+});

@@ -195,3 +195,31 @@ describe('event bus regression: F5 - once() wrappers are scoped per event', () =
     expect(got).toEqual(['a', 'b', 'c', 'a', 'c']);
   });
 });
+describe('event bus regression: once() unsubscribe drops its off() mapping', () => {
+  it('off() removes an on() handler after a once() of it was unsubscribed', () => {
+    const b = bus();
+    const got: unknown[] = [];
+    const h = (p: unknown) => got.push(p);
+
+    b.once('evt', h)();
+    b.on('evt', h);
+    b.off('evt', h);
+
+    b.emit('evt', 1);
+    expect(got).toEqual([]);
+  });
+
+  it('unsubscribing an older once() keeps a newer once() cancellable by off()', () => {
+    const b = bus();
+    const got: unknown[] = [];
+    const h = (p: unknown) => got.push(p);
+
+    const first = b.once('evt', h);
+    b.once('evt', h);
+    first();
+    b.off('evt', h);
+
+    b.emit('evt', 1);
+    expect(got).toEqual([]);
+  });
+});
