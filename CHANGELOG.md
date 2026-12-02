@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02
+
 ### Fixed
 - Calling `destroy()` while `init()` was still running tore plugins down mid-initialization; `init()` then carried on, ran `onInit` on plugins that had already been destroyed, and left the kernel reporting itself as initialized rather than destroyed. `destroy()` now waits for the running `init()` to finish (or fail) and then destroys everything as usual.
 - Overlapping `destroy()` calls (for example from both a `SIGINT` and a `SIGTERM` handler) ran every plugin's `onDestroy`, and `onAfterDestroy`, once per call. They now share a single teardown; a `destroy()` that fails can still be retried.
