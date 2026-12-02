@@ -13,7 +13,7 @@ describe('F14: onInit receives only the context', () => {
       install() {},
       onInit(...args: unknown[]) {
         seen.push(...args);
-      }
+      },
     };
 
     const kernel = createKernel();
@@ -37,7 +37,7 @@ describe('F14: onInit receives only the context', () => {
       install() {},
       onInit(context) {
         references.push(context);
-      }
+      },
     });
 
     const context = { shared: true };
@@ -60,7 +60,7 @@ describe('F14: onInit receives only the context', () => {
       install() {},
       async onInit() {
         await Promise.resolve();
-      }
+      },
     };
 
     const kernel = createKernel();
@@ -78,7 +78,7 @@ describe('F15: the kernel is extensible from install()', () => {
       version: '1.0.0',
       install(kernel) {
         kernel.log = (...args: unknown[]) => args.join(' ');
-      }
+      },
     };
 
     const kernel = createKernel();
@@ -97,7 +97,7 @@ describe('F15: the kernel is extensible from install()', () => {
       version: '1.0.0',
       install(kernel) {
         kernel.getContext();
-      }
+      },
     };
 
     const kernel = createKernel();
@@ -115,7 +115,7 @@ describe('F15: the kernel is extensible from install()', () => {
       version: '1.0.0',
       install(kernel) {
         received = kernel;
-      }
+      },
     };
 
     const kernel = createKernel();
@@ -136,7 +136,7 @@ describe('F16: README Quick Start', () => {
       version: '1.0.0',
       install(kernel) {
         kernel.log = (...args: unknown[]) => `logged:${args.length}`;
-      }
+      },
     };
 
     kernel.use(loggerPlugin);
@@ -153,7 +153,7 @@ describe('F13: definePlugin', () => {
     const factory = (_options: { level: string }) => ({
       name: 'p',
       version: '1.0.0',
-      install() {}
+      install() {},
     });
 
     expect(definePlugin(factory)).toBe(factory);
@@ -165,7 +165,7 @@ describe('F13: definePlugin', () => {
       version: '1.0.0',
       install(kernel) {
         kernel.logLevel = `${options.prefix ?? ''}${options.level}`;
-      }
+      },
     }));
 
     const kernel = createKernel();

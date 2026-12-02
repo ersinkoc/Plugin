@@ -76,8 +76,7 @@ export type InstallableKernel<TContext = unknown> = Kernel<TContext> &
  *
  * @template TContext - The shared context type
  */
-export interface Plugin<TContext = unknown>
-  extends Omit<UpstreamPlugin<TContext>, 'install'> {
+export interface Plugin<TContext = unknown> extends Omit<UpstreamPlugin<TContext>, 'install'> {
   /**
    * Called when plugin is registered with the kernel.
    *
@@ -131,7 +130,7 @@ export enum PluginState {
   Destroyed = 'destroyed',
 
   /** Plugin failed during initialization */
-  Failed = 'failed'
+  Failed = 'failed',
 }
 
 /**
@@ -158,7 +157,7 @@ export enum KernelState {
   Destroying = 'destroying',
 
   /** Kernel has been destroyed */
-  Destroyed = 'destroyed'
+  Destroyed = 'destroyed',
 }
 
 /**
@@ -201,9 +200,7 @@ export type PatternHandler = WildcardHandler;
  * @template TContext - The context type
  * @template TOptions - The factory options type
  */
-export type PluginFactory<TContext, TOptions = unknown> = (
-  options: TOptions
-) => Plugin<TContext>;
+export type PluginFactory<TContext, TOptions = unknown> = (options: TOptions) => Plugin<TContext>;
 
 /**
  * Internal kernel events emitted during lifecycle.

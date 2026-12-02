@@ -29,14 +29,14 @@ describe('KernelInstance', () => {
 
     it('should create kernel with initial context', () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        context: { value: 42 }
+        context: { value: 42 },
       });
       expect(kernel.getContext()).toEqual({ value: 42 });
     });
 
     it('should create kernel with error strategy', () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        errorStrategy: 'fail-fast'
+        errorStrategy: 'fail-fast',
       });
       expect(kernel).toBeDefined();
     });
@@ -61,7 +61,7 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         install: () => {
           installCalled = true;
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -79,10 +79,7 @@ describe('KernelInstance', () => {
     it('should chain multiple uses', () => {
       const kernel = new KernelInstance<TestContext, TestEvents>();
 
-      kernel
-        .use(createTestPlugin('a'))
-        .use(createTestPlugin('b'))
-        .use(createTestPlugin('c'));
+      kernel.use(createTestPlugin('a')).use(createTestPlugin('b')).use(createTestPlugin('c'));
 
       expect(kernel.getPluginNames()).toEqual(['a', 'b', 'c']);
     });
@@ -92,18 +89,14 @@ describe('KernelInstance', () => {
 
       kernel.use(createTestPlugin('test'));
 
-      expect(() =>
-        kernel.use(createTestPlugin('test'))
-      ).toThrowError(PluginError);
+      expect(() => kernel.use(createTestPlugin('test'))).toThrowError(PluginError);
     });
 
     it('should throw when adding to destroyed kernel', async () => {
       const kernel = new KernelInstance<TestContext, TestEvents>();
       await kernel.destroy();
 
-      expect(() =>
-        kernel.use(createTestPlugin('test'))
-      ).toThrowError(PluginError);
+      expect(() => kernel.use(createTestPlugin('test'))).toThrowError(PluginError);
     });
 
     it('should throw when adding plugin during initialization', async () => {
@@ -120,21 +113,19 @@ describe('KernelInstance', () => {
         install: () => {},
         async onInit() {
           await initPromise;
-        }
+        },
       });
 
       // Start init but don't await it
       const initResult = kernel.init();
 
       // Try to add plugin while initializing - should throw
-      expect(() =>
-        kernel.use(createTestPlugin('another') as any)
-      ).toThrowError(PluginError);
+      expect(() => kernel.use(createTestPlugin('another') as any)).toThrowError(PluginError);
 
       // Also verify error message
-      expect(() =>
-        kernel.use(createTestPlugin('another2') as any)
-      ).toThrow('Cannot add plugins while kernel is initializing');
+      expect(() => kernel.use(createTestPlugin('another2') as any)).toThrow(
+        'Cannot add plugins while kernel is initializing'
+      );
 
       // Cleanup: resolve the init
       resolveInit!();
@@ -150,7 +141,7 @@ describe('KernelInstance', () => {
 
       expect(handler).toHaveBeenCalledWith({
         name: 'test',
-        version: '1.0.0'
+        version: '1.0.0',
       });
     });
   });
@@ -159,11 +150,7 @@ describe('KernelInstance', () => {
     it('should register multiple plugins', () => {
       const kernel = new KernelInstance<TestContext, TestEvents>();
 
-      kernel.useAll([
-        createTestPlugin('a'),
-        createTestPlugin('b'),
-        createTestPlugin('c')
-      ]);
+      kernel.useAll([createTestPlugin('a'), createTestPlugin('b'), createTestPlugin('c')]);
 
       expect(kernel.getPluginNames()).toEqual(['a', 'b', 'c']);
     });
@@ -187,7 +174,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           inited = true;
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -200,7 +187,7 @@ describe('KernelInstance', () => {
     it('should call onBeforeInit hook', async () => {
       const beforeInit = vi.fn();
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        onBeforeInit: beforeInit
+        onBeforeInit: beforeInit,
       });
 
       kernel.use(createTestPlugin('test'));
@@ -212,7 +199,7 @@ describe('KernelInstance', () => {
     it('should call onAfterInit hook', async () => {
       const afterInit = vi.fn();
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        onAfterInit: afterInit
+        onAfterInit: afterInit,
       });
 
       kernel.use(createTestPlugin('test'));
@@ -231,7 +218,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           order.push('a');
-        }
+        },
       };
 
       const pluginB = {
@@ -241,7 +228,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           order.push('b');
-        }
+        },
       };
 
       kernel.use(pluginB);
@@ -261,7 +248,7 @@ describe('KernelInstance', () => {
 
       expect(handler).toHaveBeenCalledWith({
         timestamp: expect.any(Number),
-        plugins: ['test']
+        plugins: ['test'],
       });
     });
 
@@ -273,7 +260,7 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         dependencies: ['b'],
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       kernel.use({
@@ -281,7 +268,7 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         dependencies: ['a'],
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       await expect(kernel.init()).rejects.toThrow(PluginError);
@@ -295,7 +282,7 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         dependencies: ['missing'],
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       await expect(kernel.init()).rejects.toThrow(PluginError);
@@ -322,7 +309,7 @@ describe('KernelInstance', () => {
         install() {},
         async onDestroy() {
           destroyed = true;
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -343,7 +330,7 @@ describe('KernelInstance', () => {
         install() {},
         async onDestroy() {
           order.push('a');
-        }
+        },
       };
 
       const pluginB = {
@@ -353,7 +340,7 @@ describe('KernelInstance', () => {
         install() {},
         async onDestroy() {
           order.push('b');
-        }
+        },
       };
 
       kernel.use(pluginA);
@@ -367,7 +354,7 @@ describe('KernelInstance', () => {
     it('should call onBeforeDestroy hook', async () => {
       const beforeDestroy = vi.fn();
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        onBeforeDestroy: beforeDestroy
+        onBeforeDestroy: beforeDestroy,
       });
 
       kernel.use(createTestPlugin('test'));
@@ -380,7 +367,7 @@ describe('KernelInstance', () => {
     it('should call onAfterDestroy hook', async () => {
       const afterDestroy = vi.fn();
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        onAfterDestroy: afterDestroy
+        onAfterDestroy: afterDestroy,
       });
 
       kernel.use(createTestPlugin('test'));
@@ -489,19 +476,19 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         dependencies: ['database'],
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       kernel.use({
         name: 'database',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       expect(kernel.getDependencyGraph()).toEqual({
         api: ['database'],
-        database: []
+        database: [],
       });
     });
   });
@@ -584,7 +571,7 @@ describe('KernelInstance', () => {
       kernel.use({
         name: 'test',
         version: '1.0.0',
-        install: () => {}
+        install: () => {},
       });
 
       await kernel.init();
@@ -597,7 +584,7 @@ describe('KernelInstance', () => {
       expect(readyHandler).toHaveBeenCalledWith(
         expect.objectContaining({
           timestamp: expect.any(Number),
-          plugins: ['test']
+          plugins: ['test'],
         })
       );
     });
@@ -615,7 +602,7 @@ describe('KernelInstance', () => {
       kernel.use({
         name: 'dynamic',
         version: '1.0.0',
-        install: () => {}
+        install: () => {},
       });
 
       // Wait for initialization to complete
@@ -627,7 +614,7 @@ describe('KernelInstance', () => {
 
     it('should emit plugin:error for dynamically added plugins that fail', async () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        errorStrategy: 'isolate'
+        errorStrategy: 'isolate',
       });
       const errorHandler = vi.fn();
 
@@ -643,7 +630,7 @@ describe('KernelInstance', () => {
         install: () => {},
         onInit() {
           throw error;
-        }
+        },
       });
 
       // Wait for plugin to finish (will fail)
@@ -652,7 +639,7 @@ describe('KernelInstance', () => {
       // plugin:error event has correct payload type
       expect(errorHandler).toHaveBeenCalledWith({
         name: 'failing',
-        error
+        error,
       });
     });
   });
@@ -660,7 +647,7 @@ describe('KernelInstance', () => {
   describe('context', () => {
     it('should return context', () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        context: { value: 42 }
+        context: { value: 42 },
       });
 
       expect(kernel.getContext()).toEqual({ value: 42 });
@@ -668,7 +655,7 @@ describe('KernelInstance', () => {
 
     it('should update context', () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        context: { value: 42 }
+        context: { value: 42 },
       });
 
       kernel.updateContext({ value: 100 });
@@ -677,16 +664,20 @@ describe('KernelInstance', () => {
     });
 
     it('should deep update context preserving nested values', () => {
-      interface NestedContext { config: { db: string; api: string } }
-      interface NestedEvents { [key: string]: unknown }
+      interface NestedContext {
+        config: { db: string; api: string };
+      }
+      interface NestedEvents {
+        [key: string]: unknown;
+      }
       const kernel = new KernelInstance<NestedContext, NestedEvents>({
-        context: { config: { db: 'localhost', api: 'http://localhost' } }
+        context: { config: { db: 'localhost', api: 'http://localhost' } },
       });
 
       kernel.deepUpdateContext({ config: { db: 'postgres://prod' } });
 
       expect(kernel.getContext()).toEqual({
-        config: { db: 'postgres://prod', api: 'http://localhost' }
+        config: { db: 'postgres://prod', api: 'http://localhost' },
       });
     });
 
@@ -697,25 +688,27 @@ describe('KernelInstance', () => {
           sibling: string;
         };
       }
-      interface DeepEvents { [key: string]: unknown }
+      interface DeepEvents {
+        [key: string]: unknown;
+      }
       const kernel = new KernelInstance<DeepContext, DeepEvents>({
         context: {
           level1: {
             level2: { a: 1, b: 2 },
-            sibling: 'keep'
-          }
-        }
+            sibling: 'keep',
+          },
+        },
       });
 
       kernel.deepUpdateContext({
-        level1: { level2: { a: 10 } }
+        level1: { level2: { a: 10 } },
       });
 
       expect(kernel.getContext()).toEqual({
         level1: {
           level2: { a: 10, b: 2 },
-          sibling: 'keep'
-        }
+          sibling: 'keep',
+        },
       });
     });
   });
@@ -751,7 +744,7 @@ describe('KernelInstance', () => {
         install() {},
         async onDestroy() {
           destroyed = true;
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -781,7 +774,7 @@ describe('KernelInstance', () => {
         },
         async onDestroy() {
           destroyCalled = true;
-        }
+        },
       });
 
       // Unregister while still initializing (sync version - fire and forget)
@@ -810,7 +803,7 @@ describe('KernelInstance', () => {
         },
         async onInit() {
           calls.push('init');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -829,7 +822,7 @@ describe('KernelInstance', () => {
 
     it('should throw on destroy error with fail-fast strategy', async () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        errorStrategy: 'fail-fast'
+        errorStrategy: 'fail-fast',
       });
 
       const plugin = {
@@ -839,7 +832,7 @@ describe('KernelInstance', () => {
         async onInit() {},
         async onDestroy() {
           throw new Error('Destroy error');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -850,7 +843,7 @@ describe('KernelInstance', () => {
 
     it('should continue on destroy error with isolate strategy', async () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        errorStrategy: 'isolate'
+        errorStrategy: 'isolate',
       });
       const calls: string[] = [];
 
@@ -863,7 +856,7 @@ describe('KernelInstance', () => {
         },
         async onDestroy() {
           throw new Error('Destroy error');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -875,7 +868,7 @@ describe('KernelInstance', () => {
 
     it('should throw on init error with fail-fast strategy', async () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        errorStrategy: 'fail-fast'
+        errorStrategy: 'fail-fast',
       });
       let initCount = 0;
 
@@ -889,7 +882,7 @@ describe('KernelInstance', () => {
             throw new Error('Init error on reload');
           }
         },
-        async onDestroy() {}
+        async onDestroy() {},
       };
 
       kernel.use(plugin);
@@ -900,7 +893,7 @@ describe('KernelInstance', () => {
 
     it('should mark plugin as failed on init error with isolate strategy', async () => {
       const kernel = new KernelInstance<TestContext, TestEvents>({
-        errorStrategy: 'isolate'
+        errorStrategy: 'isolate',
       });
       let initCount = 0;
 
@@ -914,7 +907,7 @@ describe('KernelInstance', () => {
             throw new Error('Init error on reload');
           }
         },
-        async onDestroy() {}
+        async onDestroy() {},
       };
 
       kernel.use(plugin);
@@ -935,7 +928,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           calls.push('init');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -955,7 +948,7 @@ describe('KernelInstance', () => {
         install() {},
         async onDestroy() {
           calls.push('destroy');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -995,7 +988,7 @@ describe('KernelInstance', () => {
         install() {},
         async onDestroy() {
           destroyed = true;
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -1015,7 +1008,7 @@ describe('KernelInstance', () => {
         async onInit() {},
         async onDestroy() {
           throw new Error('Destroy error');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -1045,7 +1038,7 @@ describe('KernelInstance', () => {
         },
         async onDestroy() {
           destroyCalled = true;
-        }
+        },
       });
 
       // Unregister while still initializing - should wait and cleanup
@@ -1074,7 +1067,7 @@ describe('KernelInstance', () => {
         },
         async onDestroy() {
           destroyCalled = true;
-        }
+        },
       });
 
       // Wait a bit for init to fail
@@ -1104,7 +1097,7 @@ describe('KernelInstance', () => {
         },
         async onDestroy() {
           destroyCalled = true;
-        }
+        },
       });
 
       // Immediately try to unregister while init is still pending
@@ -1124,13 +1117,13 @@ describe('KernelInstance', () => {
       const oldPlugin = {
         name: 'test',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const newPlugin = {
         name: 'test',
         version: '2.0.0',
-        install() {}
+        install() {},
       };
 
       kernel.use(oldPlugin);
@@ -1147,7 +1140,7 @@ describe('KernelInstance', () => {
         name: 'test',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       };
 
       const newPlugin = {
@@ -1156,7 +1149,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           inited = true;
-        }
+        },
       };
 
       kernel.use(oldPlugin);
@@ -1173,7 +1166,7 @@ describe('KernelInstance', () => {
       const oldPlugin = {
         name: 'test',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const newPlugin = {
@@ -1182,7 +1175,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           inited = true;
-        }
+        },
       };
 
       kernel.use(oldPlugin);
@@ -1200,7 +1193,7 @@ describe('KernelInstance', () => {
       const earlyPlugin = {
         name: 'early',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const latePlugin = {
@@ -1210,7 +1203,7 @@ describe('KernelInstance', () => {
         async onInit() {
           await new Promise((r) => setTimeout(r, 10));
           inited = true;
-        }
+        },
       };
 
       kernel.use(earlyPlugin);
@@ -1230,7 +1223,7 @@ describe('KernelInstance', () => {
       const plugin = {
         name: 'test',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       kernel.use(plugin);
@@ -1256,7 +1249,7 @@ describe('KernelInstance', () => {
       const earlyPlugin = {
         name: 'early',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const latePlugin1 = {
@@ -1266,7 +1259,7 @@ describe('KernelInstance', () => {
         async onInit() {
           await new Promise((r) => setTimeout(r, 5));
           initOrder.push('late1');
-        }
+        },
       };
 
       const latePlugin2 = {
@@ -1276,7 +1269,7 @@ describe('KernelInstance', () => {
         async onInit() {
           await new Promise((r) => setTimeout(r, 10));
           initOrder.push('late2');
-        }
+        },
       };
 
       kernel.use(earlyPlugin);
@@ -1315,7 +1308,7 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         dependencies: ['nonexistent'],
         install(_kernel: any) {},
-        async onInit() {}
+        async onInit() {},
       };
 
       expect(() => kernel.use(pluginWithMissingDep)).toThrow(PluginError);
@@ -1336,7 +1329,7 @@ describe('KernelInstance', () => {
         async onInit() {
           await new Promise((r) => setTimeout(r, 20));
           initOrder.push('dep');
-        }
+        },
       };
 
       // Add dependent plugin
@@ -1347,7 +1340,7 @@ describe('KernelInstance', () => {
         install(_kernel: any) {},
         async onInit() {
           initOrder.push('dependent');
-        }
+        },
       };
 
       kernel.use(depPlugin);
@@ -1379,7 +1372,7 @@ describe('KernelInstance', () => {
         install(_kernel: any) {},
         async onInit() {
           throw new Error('Dep init failed');
-        }
+        },
       };
 
       // Add dependent plugin
@@ -1388,7 +1381,7 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         dependencies: ['failing-dep'],
         install(_kernel: any) {},
-        async onInit() {}
+        async onInit() {},
       };
 
       kernel.use(failingDep);
@@ -1411,7 +1404,7 @@ describe('KernelInstance', () => {
         name: 'dep',
         version: '1.0.0',
         install(_kernel: any) {},
-        async onInit() {}
+        async onInit() {},
       };
 
       kernel.use(depPlugin);
@@ -1425,7 +1418,7 @@ describe('KernelInstance', () => {
         install(_kernel: any) {},
         async onInit() {
           dependentInitialized = true;
-        }
+        },
       };
 
       kernel.use(dependentPlugin);
@@ -1433,7 +1426,6 @@ describe('KernelInstance', () => {
 
       expect(dependentInitialized).toBe(true);
     });
-
   });
 
   describe('plugin error events', () => {
@@ -1453,7 +1445,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           await new Promise((r) => setTimeout(r, 1));
-        }
+        },
       };
 
       const failingPlugin = {
@@ -1462,7 +1454,7 @@ describe('KernelInstance', () => {
         install() {},
         async onInit() {
           throw new Error('Init failed');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -1490,7 +1482,7 @@ describe('KernelInstance', () => {
       const plugin = {
         name: 'test',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const stringThrowingPlugin = {
@@ -1498,10 +1490,9 @@ describe('KernelInstance', () => {
         version: '1.0.0',
         install() {},
         async onInit() {
-
           // eslint-disable-next-line @typescript-eslint/only-throw-error -- tests a plugin that throws a non-Error
           throw 'String error message';
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -1525,7 +1516,7 @@ describe('KernelInstance', () => {
       const plugin = {
         name: 'test',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const slowPlugin = {
@@ -1536,7 +1527,7 @@ describe('KernelInstance', () => {
           initStarted = true;
           await new Promise((r) => setTimeout(r, 50));
           initCompleted = true;
-        }
+        },
       };
 
       kernel.use(plugin);

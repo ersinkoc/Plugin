@@ -34,7 +34,7 @@ describe('Plugin Communication Integration', () => {
         },
         async onInit(context) {
           context.messages = messages;
-        }
+        },
       };
 
       const subscriberPlugin: Plugin<TestContext> = {
@@ -47,7 +47,7 @@ describe('Plugin Communication Integration', () => {
           kernel.on('user:login', (payload) => {
             context.messages!.push(`User logged in: ${payload.userId}`);
           });
-        }
+        },
       };
 
       kernel.use(publisherPlugin);
@@ -71,7 +71,7 @@ describe('Plugin Communication Integration', () => {
           kernel.emitData = (key: string, value: unknown) => {
             kernel.emit('data:updated', { key, value });
           };
-        }
+        },
       };
 
       const subscriber1: Plugin<TestContext> = {
@@ -82,7 +82,7 @@ describe('Plugin Communication Integration', () => {
           kernel.on('data:updated', ({ key }) => {
             logs.push(`sub1: ${key}`);
           });
-        }
+        },
       };
 
       const subscriber2: Plugin<TestContext> = {
@@ -93,7 +93,7 @@ describe('Plugin Communication Integration', () => {
           kernel.on('data:updated', ({ key }) => {
             logs.push(`sub2: ${key}`);
           });
-        }
+        },
       };
 
       kernel.use(emitterPlugin);
@@ -121,7 +121,7 @@ describe('Plugin Communication Integration', () => {
             allEvents.push(event);
             context.eventsReceived = (context.eventsReceived || 0) + 1;
           });
-        }
+        },
       };
 
       kernel.use(monitorPlugin);
@@ -138,7 +138,7 @@ describe('Plugin Communication Integration', () => {
         'kernel:ready',
         'user:login',
         'user:logout',
-        'data:updated'
+        'data:updated',
       ]);
       expect(kernel.getContext().eventsReceived).toBe(5);
     });
@@ -155,7 +155,7 @@ describe('Plugin Communication Integration', () => {
           kernel.onPattern('user:*', (event, _payload) => {
             userEvents.push(event);
           });
-        }
+        },
       };
 
       kernel.use(userMonitorPlugin);
@@ -183,7 +183,7 @@ describe('Plugin Communication Integration', () => {
             chain.push('a');
             kernel.emit('notification:send', { message: 'Welcome!' });
           });
-        }
+        },
       };
 
       const pluginB: Plugin<TestContext> = {
@@ -194,7 +194,7 @@ describe('Plugin Communication Integration', () => {
           kernel.on('notification:send', () => {
             chain.push('b');
           });
-        }
+        },
       };
 
       kernel.use(pluginA);
@@ -218,7 +218,7 @@ describe('Plugin Communication Integration', () => {
           kernel.log = (...args: unknown[]) => {
             console.log('[LOG]', ...args);
           };
-        }
+        },
       };
 
       let logSeenByApi: unknown;
@@ -233,7 +233,7 @@ describe('Plugin Communication Integration', () => {
         async onInit() {
           // Plugins reach the kernel API through the reference captured in install()
           logSeenByApi = apiKernel?.log;
-        }
+        },
       };
 
       kernel.use(loggerPlugin);
@@ -253,7 +253,7 @@ describe('Plugin Communication Integration', () => {
         install() {},
         async onInit(context) {
           context.messages = ['from A'];
-        }
+        },
       };
 
       const pluginB: Plugin<TestContext> = {
@@ -263,7 +263,7 @@ describe('Plugin Communication Integration', () => {
         install() {},
         async onInit(context) {
           context.messages?.push('from B');
-        }
+        },
       };
 
       kernel.use(pluginA);
@@ -285,7 +285,7 @@ describe('Plugin Communication Integration', () => {
         install() {},
         async onInit() {
           kernel.on('user:login', handler);
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -311,7 +311,7 @@ describe('Plugin Communication Integration', () => {
           kernel.on('user:login', () => {
             throw new Error('Handler error');
           });
-        }
+        },
       };
 
       const plugin2: Plugin<TestContext> = {
@@ -320,7 +320,7 @@ describe('Plugin Communication Integration', () => {
         install() {},
         async onInit() {
           kernel.on('user:login', goodHandler);
-        }
+        },
       };
 
       kernel.use(plugin1);
@@ -328,9 +328,7 @@ describe('Plugin Communication Integration', () => {
       await kernel.init();
 
       // Should not throw, good handler should still be called
-      expect(() =>
-        kernel.emit('user:login', { userId: '123', timestamp: 100 })
-      ).not.toThrow();
+      expect(() => kernel.emit('user:login', { userId: '123', timestamp: 100 })).not.toThrow();
 
       expect(goodHandler).toHaveBeenCalled();
     });

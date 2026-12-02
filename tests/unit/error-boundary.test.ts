@@ -7,13 +7,11 @@ import { ErrorBoundary } from '../../src/error-boundary';
 import type { Plugin } from '../../src/index.js';
 
 describe('ErrorBoundary', () => {
-  const createMockPlugin = (
-    hooks: Partial<Plugin<unknown>>
-  ): Plugin<unknown> => ({
+  const createMockPlugin = (hooks: Partial<Plugin<unknown>>): Plugin<unknown> => ({
     name: 'test-plugin',
     version: '1.0.0',
     install() {},
-    ...hooks
+    ...hooks,
   });
 
   describe('constructor', () => {

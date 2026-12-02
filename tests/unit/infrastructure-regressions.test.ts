@@ -63,7 +63,7 @@ describe('dependency resolver regression: F6 - getGraph() returns a snapshot', (
       name: 'api',
       version: '1.0.0',
       dependencies: ['database'],
-      install() {}
+      install() {},
     });
 
     kernel.getDependencyGraph().api!.push('phantom');
@@ -174,7 +174,7 @@ describe('context manager regression: F8 - the context object keeps its identity
       install() {},
       onInit(ctx) {
         held = ctx;
-      }
+      },
     });
 
     await kernel.init();
@@ -191,7 +191,7 @@ describe('context manager regression: F8 - the context object keeps its identity
 
   it('still replaces nested objects on a shallow update', () => {
     const m = new ContextManager<{ cfg: { a: number; b: number } }>({
-      cfg: { a: 1, b: 2 }
+      cfg: { a: 1, b: 2 },
     });
 
     m.update({ cfg: { a: 9 } as never });

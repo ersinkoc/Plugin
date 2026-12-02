@@ -21,7 +21,10 @@ interface Events extends EventMap {
   hit: { by: number };
 }
 
-export const counter: PluginFactory<Context, { step: number }> = definePlugin<Context, { step: number }>((options) => ({
+export const counter: PluginFactory<Context, { step: number }> = definePlugin<
+  Context,
+  { step: number }
+>((options) => ({
   name: `counter-${options.step}`,
   version: '1.0.0',
   install(kernel: InstallableKernel<Context>) {
@@ -32,7 +35,9 @@ export const counter: PluginFactory<Context, { step: number }> = definePlugin<Co
   },
 }));
 export const plugin: Plugin<Context> = counter({ step: 1 });
-export const kernel: KernelInstance<Context, Events> = createKernel<Context, Events>({ context: { hits: 0 } }).use(plugin);
+export const kernel: KernelInstance<Context, Events> = createKernel<Context, Events>({
+  context: { hits: 0 },
+}).use(plugin);
 export const asKernel: Kernel<Context> = kernel;
 export const off: Unsubscribe = kernel.on('hit', (payload) => void payload.by);
 export const strategy: ErrorStrategy = 'isolate';

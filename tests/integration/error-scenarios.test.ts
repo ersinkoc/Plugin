@@ -24,14 +24,14 @@ describe('Error Scenarios Integration', () => {
       kernel.use({
         name: 'test',
         version: '1.0.0',
-        install() {}
+        install() {},
       });
 
       expect(() =>
         kernel.use({
           name: 'test',
           version: '2.0.0',
-          install() {}
+          install() {},
         })
       ).toThrowError(PluginError);
     });
@@ -43,7 +43,7 @@ describe('Error Scenarios Integration', () => {
         name: 'test',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       await kernel.init();
@@ -53,7 +53,7 @@ describe('Error Scenarios Integration', () => {
         kernel.use({
           name: 'another',
           version: '1.0.0',
-          install() {}
+          install() {},
         })
       ).toThrowError(PluginError);
     });
@@ -67,14 +67,14 @@ describe('Error Scenarios Integration', () => {
         name: 'a',
         version: '1.0.0',
         dependencies: ['b'],
-        install() {}
+        install() {},
       });
 
       kernel.use({
         name: 'b',
         version: '1.0.0',
         dependencies: ['a'],
-        install() {}
+        install() {},
       });
 
       await expect(kernel.init()).rejects.toThrowError(PluginError);
@@ -88,21 +88,21 @@ describe('Error Scenarios Integration', () => {
         name: 'a',
         version: '1.0.0',
         dependencies: ['b'],
-        install() {}
+        install() {},
       });
 
       kernel.use({
         name: 'b',
         version: '1.0.0',
         dependencies: ['c'],
-        install() {}
+        install() {},
       });
 
       kernel.use({
         name: 'c',
         version: '1.0.0',
         dependencies: ['a'],
-        install() {}
+        install() {},
       });
 
       await expect(kernel.init()).rejects.toThrowError(PluginError);
@@ -115,7 +115,7 @@ describe('Error Scenarios Integration', () => {
         name: 'a',
         version: '1.0.0',
         dependencies: ['missing'],
-        install() {}
+        install() {},
       });
 
       await expect(kernel.init()).rejects.toThrowError(PluginError);
@@ -129,7 +129,7 @@ describe('Error Scenarios Integration', () => {
         name: 'a',
         version: '1.0.0',
         dependencies: ['missing1', 'missing2'],
-        install() {}
+        install() {},
       });
 
       await expect(kernel.init()).rejects.toThrow(/Missing dependency/);
@@ -142,7 +142,7 @@ describe('Error Scenarios Integration', () => {
         errorStrategy: 'isolate',
         onError: (_error, _name) => {
           // Error handler called
-        }
+        },
       });
 
       const errorHandler = vi.fn();
@@ -153,7 +153,7 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           errorHandler('good');
-        }
+        },
       });
 
       kernel.use({
@@ -165,7 +165,7 @@ describe('Error Scenarios Integration', () => {
         },
         onError(_err) {
           errorHandler('bad');
-        }
+        },
       });
 
       kernel.use({
@@ -175,7 +175,7 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           errorHandler('also-good');
-        }
+        },
       });
 
       await kernel.init();
@@ -187,7 +187,7 @@ describe('Error Scenarios Integration', () => {
 
     it('should handle fail-fast strategy', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'fail-fast'
+        errorStrategy: 'fail-fast',
       });
 
       const order: string[] = [];
@@ -198,7 +198,7 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           order.push('first');
-        }
+        },
       });
 
       kernel.use({
@@ -209,7 +209,7 @@ describe('Error Scenarios Integration', () => {
         async onInit() {
           order.push('second');
           throw new Error('Failed');
-        }
+        },
       });
 
       kernel.use({
@@ -219,7 +219,7 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           order.push('third');
-        }
+        },
       });
 
       await expect(kernel.init()).rejects.toThrow('Failed');
@@ -230,7 +230,7 @@ describe('Error Scenarios Integration', () => {
 
     it('should handle collect strategy', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'collect'
+        errorStrategy: 'collect',
       });
 
       kernel.use({
@@ -239,7 +239,7 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           throw new Error('Error 1');
-        }
+        },
       });
 
       kernel.use({
@@ -248,14 +248,14 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           throw new Error('Error 2');
-        }
+        },
       });
 
       kernel.use({
         name: 'good',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       try {
@@ -273,7 +273,7 @@ describe('Error Scenarios Integration', () => {
 
     it('should call plugin onError handler', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'isolate'
+        errorStrategy: 'isolate',
       });
 
       const pluginErrorHandler = vi.fn();
@@ -285,7 +285,7 @@ describe('Error Scenarios Integration', () => {
         async onInit() {
           throw new Error('Test error');
         },
-        onError: pluginErrorHandler
+        onError: pluginErrorHandler,
       });
 
       await kernel.init();
@@ -300,7 +300,7 @@ describe('Error Scenarios Integration', () => {
 
       const kernel = createKernel<TestContext, TestEvents>({
         errorStrategy: 'isolate',
-        onError: globalErrorHandler
+        onError: globalErrorHandler,
       });
 
       kernel.use({
@@ -309,7 +309,7 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           throw new Error('Test error');
-        }
+        },
       });
 
       await kernel.init();
@@ -332,7 +332,7 @@ describe('Error Scenarios Integration', () => {
         async onInit() {},
         async onDestroy() {
           throw new Error('Destroy failed');
-        }
+        },
       });
 
       kernel.use({
@@ -341,7 +341,7 @@ describe('Error Scenarios Integration', () => {
         dependencies: ['bad'],
         install() {},
         async onInit() {},
-        async onDestroy() {}
+        async onDestroy() {},
       });
 
       await kernel.init();
@@ -365,9 +365,7 @@ describe('Error Scenarios Integration', () => {
       kernel.on('test:event' as any, goodHandler);
 
       // Should not throw
-      expect(() =>
-        kernel.emit('test:event' as any, {})
-      ).not.toThrow();
+      expect(() => kernel.emit('test:event' as any, {})).not.toThrow();
 
       // Other handler should still be called
       expect(goodHandler).toHaveBeenCalled();
@@ -382,7 +380,7 @@ describe('Error Scenarios Integration', () => {
         name: 'test',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       await kernel.init();
@@ -403,7 +401,7 @@ describe('Error Scenarios Integration', () => {
           // value is optional, should handle gracefully
           const val = context.value ?? 0;
           context.value = val + 1;
-        }
+        },
       });
 
       await expect(kernel.init()).resolves.not.toThrow();
@@ -421,7 +419,7 @@ describe('Error Scenarios Integration', () => {
           version: '1.0.0',
           install() {
             throw new Error('Install failed');
-          }
+          },
         })
       ).toThrow('Install failed');
     });
@@ -430,7 +428,7 @@ describe('Error Scenarios Integration', () => {
   describe('dynamic plugin errors', () => {
     it('should handle errors in late plugin initialization', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'isolate'
+        errorStrategy: 'isolate',
       });
 
       await kernel.init();
@@ -443,7 +441,7 @@ describe('Error Scenarios Integration', () => {
         install() {},
         async onInit() {
           throw new Error('Late init failed');
-        }
+        },
       });
 
       // Kernel should still be usable
@@ -452,7 +450,7 @@ describe('Error Scenarios Integration', () => {
 
     it('should handle errors during reload', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'isolate'
+        errorStrategy: 'isolate',
       });
 
       const plugin: Plugin<TestContext> = {
@@ -462,7 +460,7 @@ describe('Error Scenarios Integration', () => {
         async onInit() {},
         async onDestroy() {
           throw new Error('Destroy failed');
-        }
+        },
       };
 
       kernel.use(plugin);

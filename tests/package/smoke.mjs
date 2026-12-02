@@ -9,16 +9,30 @@ const require = createRequire(import.meta.url);
 test('the archive has no runtime dependencies: @oxog/types is bundled', () => {
   const manifest = JSON.parse(readFileSync(require.resolve('@oxog/plugin/package.json'), 'utf8'));
   assert.deepEqual(Object.keys(manifest.dependencies ?? {}), []);
-  assert.throws(() => require.resolve('@oxog/types'), { code: 'MODULE_NOT_FOUND' }, '@oxog/types must not be installed');
+  assert.throws(
+    () => require.resolve('@oxog/types'),
+    { code: 'MODULE_NOT_FOUND' },
+    '@oxog/types must not be installed'
+  );
   for (const file of ['dist/index.js', 'dist/index.cjs', 'dist/index.d.ts', 'dist/index.d.cts']) {
-    const source = readFileSync(require.resolve('@oxog/plugin/package.json').replace('package.json', file), 'utf8');
+    const source = readFileSync(
+      require.resolve('@oxog/plugin/package.json').replace('package.json', file),
+      'utf8'
+    );
     // Code only: JSDoc examples mention '@oxog/plugin' itself
     const code = source.replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.doesNotMatch(code, /from\s*['"]@oxog\/|require\(['"]@oxog\/|import\(['"]@oxog\//, `${file} must not import @oxog packages`);
+    assert.doesNotMatch(
+      code,
+      /from\s*['"]@oxog\/|require\(['"]@oxog\/|import\(['"]@oxog\//,
+      `${file} must not import @oxog packages`
+    );
   }
 });
 
-for (const [mode, load] of [['ESM', () => import('@oxog/plugin')], ['CommonJS', async () => require('@oxog/plugin')]]) {
+for (const [mode, load] of [
+  ['ESM', () => import('@oxog/plugin')],
+  ['CommonJS', async () => require('@oxog/plugin')],
+]) {
   test(`${mode}: kernel installs and initializes plugins and emits events`, async () => {
     const { createKernel, definePlugin, KernelState } = await load();
     const seen = [];
@@ -33,11 +47,11 @@ for (const [mode, load] of [['ESM', () => import('@oxog/plugin')], ['CommonJS', 
         onInit(context) {
           context.hits += 1;
         },
-      }))(),
+      }))()
     );
     await kernel.init();
     assert.equal(kernel.isInitialized(), true);
-    assert.equal(typeof KernelState, "object");
+    assert.equal(typeof KernelState, 'object');
     assert.equal(kernel.getContext().hits, 1);
     kernel.emit('hit', { by: 1 });
     assert.deepEqual(seen, [{ by: 1 }]);
@@ -50,7 +64,11 @@ for (const [mode, load] of [['ESM', () => import('@oxog/plugin')], ['CommonJS', 
     kernel.use({ name: 'dup', version: '1.0.0', install() {} });
     assert.throws(
       () => kernel.use({ name: 'dup', version: '1.0.0', install() {} }),
-      (error) => error instanceof PluginError && error.name === 'PluginError' && error.code === 'PLUGIN_ERROR' && typeof error.pluginName === 'string',
+      (error) =>
+        error instanceof PluginError &&
+        error.name === 'PluginError' &&
+        error.code === 'PLUGIN_ERROR' &&
+        typeof error.pluginName === 'string'
     );
   });
 }

@@ -37,7 +37,7 @@ describe('Full Lifecycle Integration', () => {
         },
         async onDestroy() {
           lifecycle.push('logger:onDestroy');
-        }
+        },
       };
 
       const counterPlugin: Plugin<TestContext> = {
@@ -54,7 +54,7 @@ describe('Full Lifecycle Integration', () => {
         },
         async onDestroy() {
           lifecycle.push('counter:onDestroy');
-        }
+        },
       };
 
       // Use plugins
@@ -84,7 +84,7 @@ describe('Full Lifecycle Integration', () => {
         },
         async onDestroy() {
           lifecycle.push('late:onDestroy');
-        }
+        },
       };
 
       // eslint-disable-next-line @typescript-eslint/await-thenable -- the await yields a tick so the fire-and-forget init/destroy runs first
@@ -102,7 +102,7 @@ describe('Full Lifecycle Integration', () => {
 
     it('should maintain context throughout lifecycle', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        context: { counter: 0 }
+        context: { counter: 0 },
       });
 
       const plugin1: Plugin<TestContext> = {
@@ -111,7 +111,7 @@ describe('Full Lifecycle Integration', () => {
         install() {},
         async onInit(context) {
           context.counter = (context.counter || 0) + 10;
-        }
+        },
       };
 
       const plugin2: Plugin<TestContext> = {
@@ -121,7 +121,7 @@ describe('Full Lifecycle Integration', () => {
         install() {},
         async onInit(context) {
           context.counter = (context.counter || 0) + 20;
-        }
+        },
       };
 
       kernel.use(plugin1);
@@ -144,7 +144,7 @@ describe('Full Lifecycle Integration', () => {
           install() {},
           async onInit() {
             order.push('database');
-          }
+          },
         },
         {
           name: 'cache',
@@ -153,7 +153,7 @@ describe('Full Lifecycle Integration', () => {
           install() {},
           async onInit() {
             order.push('cache');
-          }
+          },
         },
         {
           name: 'api',
@@ -162,7 +162,7 @@ describe('Full Lifecycle Integration', () => {
           install() {},
           async onInit() {
             order.push('api');
-          }
+          },
         },
         {
           name: 'auth',
@@ -171,7 +171,7 @@ describe('Full Lifecycle Integration', () => {
           install() {},
           async onInit() {
             order.push('auth');
-          }
+          },
         },
         {
           name: 'web',
@@ -180,8 +180,8 @@ describe('Full Lifecycle Integration', () => {
           install() {},
           async onInit() {
             order.push('web');
-          }
-        }
+          },
+        },
       ];
 
       // Register in random order
@@ -205,7 +205,7 @@ describe('Full Lifecycle Integration', () => {
   describe('error handling throughout lifecycle', () => {
     it('should isolate errors during init', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'isolate'
+        errorStrategy: 'isolate',
       });
 
       const errorHandler = vi.fn();
@@ -217,7 +217,7 @@ describe('Full Lifecycle Integration', () => {
         install() {},
         async onInit() {
           // Should still be called
-        }
+        },
       };
 
       const badPlugin: Plugin<TestContext> = {
@@ -229,7 +229,7 @@ describe('Full Lifecycle Integration', () => {
         },
         onError(_error) {
           // Should be called
-        }
+        },
       };
 
       kernel.use(goodPlugin);
@@ -244,7 +244,7 @@ describe('Full Lifecycle Integration', () => {
 
     it('should fail-fast on error', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'fail-fast'
+        errorStrategy: 'fail-fast',
       });
 
       kernel.use({
@@ -253,7 +253,7 @@ describe('Full Lifecycle Integration', () => {
         install() {},
         async onInit() {
           throw new Error('Failed');
-        }
+        },
       });
 
       await expect(kernel.init()).rejects.toThrow('Failed');
@@ -261,7 +261,7 @@ describe('Full Lifecycle Integration', () => {
 
     it('should collect all errors', async () => {
       const kernel = createKernel<TestContext, TestEvents>({
-        errorStrategy: 'collect'
+        errorStrategy: 'collect',
       });
 
       kernel.use({
@@ -270,7 +270,7 @@ describe('Full Lifecycle Integration', () => {
         install() {},
         async onInit() {
           throw new Error('Error 1');
-        }
+        },
       });
 
       kernel.use({
@@ -279,7 +279,7 @@ describe('Full Lifecycle Integration', () => {
         install() {},
         async onInit() {
           throw new Error('Error 2');
-        }
+        },
       });
 
       try {
@@ -305,7 +305,7 @@ describe('Full Lifecycle Integration', () => {
         name: 'test',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       });
 
       await kernel.init();
@@ -323,14 +323,14 @@ describe('Full Lifecycle Integration', () => {
         name: 'p1',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       };
 
       const plugin2: Plugin<TestContext> = {
         name: 'p2',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       };
 
       await kernel.init();
@@ -360,7 +360,7 @@ describe('Full Lifecycle Integration', () => {
         version: '1.0.0',
         install(kernel) {
           kernel.value = 'v1';
-        }
+        },
       };
 
       const plugin2: Plugin<TestContext> = {
@@ -368,7 +368,7 @@ describe('Full Lifecycle Integration', () => {
         version: '2.0.0',
         install(kernel) {
           kernel.value = 'v2';
-        }
+        },
       };
 
       kernel.use(plugin1);
@@ -391,7 +391,7 @@ describe('Full Lifecycle Integration', () => {
         install() {},
         async onInit() {
           initCount++;
-        }
+        },
       };
 
       kernel.use(plugin);

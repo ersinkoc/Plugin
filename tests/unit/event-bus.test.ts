@@ -192,10 +192,10 @@ describe('EventBus', () => {
       expect(handler).toHaveBeenCalledTimes(2);
       expect(handler).toHaveBeenNthCalledWith(1, 'user:login', {
         userId: '123',
-        timestamp: 1000
+        timestamp: 1000,
       });
       expect(handler).toHaveBeenNthCalledWith(2, 'user:logout', {
-        userId: '123'
+        userId: '123',
       });
     });
 
@@ -225,10 +225,10 @@ describe('EventBus', () => {
       expect(handler).toHaveBeenCalledTimes(2);
       expect(handler).toHaveBeenNthCalledWith(1, 'user:login', {
         userId: '123',
-        timestamp: 1000
+        timestamp: 1000,
       });
       expect(handler).toHaveBeenNthCalledWith(2, 'user:logout', {
-        userId: '123'
+        userId: '123',
       });
     });
 
@@ -302,9 +302,7 @@ describe('EventBus', () => {
 
       bus.on('user:login', errorHandler);
 
-      expect(() =>
-        bus.emit('user:login', { userId: '123', timestamp: 1000 })
-      ).not.toThrow();
+      expect(() => bus.emit('user:login', { userId: '123', timestamp: 1000 })).not.toThrow();
     });
 
     it('should continue on wildcard handler error', () => {
@@ -330,9 +328,7 @@ describe('EventBus', () => {
 
       bus.onWildcard(errorHandler);
 
-      expect(() =>
-        bus.emit('user:login', { userId: '123', timestamp: 1000 })
-      ).not.toThrow();
+      expect(() => bus.emit('user:login', { userId: '123', timestamp: 1000 })).not.toThrow();
     });
 
     it('should continue on pattern handler error', () => {
@@ -358,9 +354,7 @@ describe('EventBus', () => {
 
       bus.onPattern('user:*', errorHandler);
 
-      expect(() =>
-        bus.emit('user:login', { userId: '123', timestamp: 1000 })
-      ).not.toThrow();
+      expect(() => bus.emit('user:login', { userId: '123', timestamp: 1000 })).not.toThrow();
     });
   });
 
@@ -383,9 +377,7 @@ describe('EventBus', () => {
     it('should handle emitting to event with no handlers', () => {
       const bus = new EventBus<TestEvents>();
 
-      expect(() =>
-        bus.emit('user:login', { userId: '123', timestamp: 1000 })
-      ).not.toThrow();
+      expect(() => bus.emit('user:login', { userId: '123', timestamp: 1000 })).not.toThrow();
     });
 
     it('should deduplicate same handler registration', () => {

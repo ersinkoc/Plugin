@@ -36,7 +36,7 @@ describe('ContextManager', () => {
     it('should merge partial context', () => {
       const manager = new ContextManager<{ a: number; b?: string }>({
         a: 1,
-        b: 'old'
+        b: 'old',
       });
       manager.update({ b: 'new' });
       expect(manager.get()).toEqual({ a: 1, b: 'new' });
@@ -61,9 +61,7 @@ describe('ContextManager', () => {
     });
 
     it('should handle multiple updates', () => {
-      const manager = new ContextManager<{ a?: number; b?: number; c?: number }>(
-        {}
-      );
+      const manager = new ContextManager<{ a?: number; b?: number; c?: number }>({});
       manager.update({ a: 1 });
       manager.update({ b: 2 });
       manager.update({ c: 3 });
@@ -75,7 +73,7 @@ describe('ContextManager', () => {
     it('should replace nested objects entirely', () => {
       type Nested = { config: { nested: { value: number } } };
       const manager = new ContextManager<Nested>({
-        config: { nested: { value: 1 } }
+        config: { nested: { value: 1 } },
       });
       manager.update({ config: { nested: { value: 2 } } });
       expect(manager.get().config.nested.value).toBe(2);
@@ -84,7 +82,7 @@ describe('ContextManager', () => {
     it('should not deep merge nested objects', () => {
       type Nested = { config: { a: number; b?: number } };
       const manager = new ContextManager<Nested>({
-        config: { a: 1, b: 2 }
+        config: { a: 1, b: 2 },
       });
       // This replaces config entirely, not a deep merge
       manager.update({ config: { a: 10 } });
@@ -96,14 +94,14 @@ describe('ContextManager', () => {
     it('should deep merge nested objects', () => {
       type Context = { config: { db: string; api: string } };
       const manager = new ContextManager<Context>({
-        config: { db: 'localhost', api: 'http://localhost' }
+        config: { db: 'localhost', api: 'http://localhost' },
       });
 
       // Deep merge - only updates db, keeps api
       manager.deepUpdate({ config: { db: 'postgres://prod' } });
 
       expect(manager.get()).toEqual({
-        config: { db: 'postgres://prod', api: 'http://localhost' }
+        config: { db: 'postgres://prod', api: 'http://localhost' },
       });
     });
 
@@ -121,24 +119,24 @@ describe('ContextManager', () => {
         level1: {
           level2: {
             level3: { a: 1, b: 2 },
-            other: 'value'
+            other: 'value',
           },
-          sibling: 'keep'
-        }
+          sibling: 'keep',
+        },
       });
 
       manager.deepUpdate({
-        level1: { level2: { level3: { a: 10 } } }
+        level1: { level2: { level3: { a: 10 } } },
       });
 
       expect(manager.get()).toEqual({
         level1: {
           level2: {
             level3: { a: 10, b: 2 },
-            other: 'value'
+            other: 'value',
           },
-          sibling: 'keep'
-        }
+          sibling: 'keep',
+        },
       });
     });
 
@@ -146,17 +144,17 @@ describe('ContextManager', () => {
       type Context = { items: number[]; config: { tags: string[] } };
       const manager = new ContextManager<Context>({
         items: [1, 2, 3],
-        config: { tags: ['a', 'b', 'c'] }
+        config: { tags: ['a', 'b', 'c'] },
       });
 
       manager.deepUpdate({
         items: [4, 5],
-        config: { tags: ['x'] }
+        config: { tags: ['x'] },
       });
 
       expect(manager.get()).toEqual({
         items: [4, 5],
-        config: { tags: ['x'] }
+        config: { tags: ['x'] },
       });
     });
 
@@ -164,14 +162,14 @@ describe('ContextManager', () => {
       type Context = { a: string | null; config: { b: number | null } };
       const manager = new ContextManager<Context>({
         a: 'value',
-        config: { b: 42 }
+        config: { b: 42 },
       });
 
       manager.deepUpdate({ a: null, config: { b: null } });
 
       expect(manager.get()).toEqual({
         a: null,
-        config: { b: null }
+        config: { b: null },
       });
     });
 
@@ -180,7 +178,7 @@ describe('ContextManager', () => {
       const manager = new ContextManager<Context>({
         count: 0,
         name: 'old',
-        active: false
+        active: false,
       });
 
       manager.deepUpdate({ count: 10, active: true });
@@ -188,7 +186,7 @@ describe('ContextManager', () => {
       expect(manager.get()).toEqual({
         count: 10,
         name: 'old',
-        active: true
+        active: true,
       });
     });
 
@@ -208,7 +206,7 @@ describe('ContextManager', () => {
     it('should handle target being non-object', () => {
       type Context = { value: string | { nested: number } };
       const manager = new ContextManager<Context>({
-        value: 'string'
+        value: 'string',
       });
 
       manager.deepUpdate({ value: { nested: 42 } });
@@ -219,7 +217,7 @@ describe('ContextManager', () => {
     it('should handle source being non-object', () => {
       type Context = { value: string | { nested: number } };
       const manager = new ContextManager<Context>({
-        value: { nested: 42 }
+        value: { nested: 42 },
       });
 
       manager.deepUpdate({ value: 'string' });
@@ -230,7 +228,7 @@ describe('ContextManager', () => {
     it('should handle empty partial', () => {
       type Context = { config: { a: number } };
       const manager = new ContextManager<Context>({
-        config: { a: 1 }
+        config: { a: 1 },
       });
 
       manager.deepUpdate({});
@@ -241,7 +239,7 @@ describe('ContextManager', () => {
     it('should handle target array being replaced with object', () => {
       type Context = { value: number[] | { nested: number } };
       const manager = new ContextManager<Context>({
-        value: [1, 2, 3]
+        value: [1, 2, 3],
       });
 
       manager.deepUpdate({ value: { nested: 42 } });

@@ -12,14 +12,13 @@ import type { Plugin } from '@oxog/types';
 
 type Ctx = Record<string, never>;
 
-const mk = (name: string): Plugin<Ctx> =>
-  ({
-    name,
-    version: '1.0.0',
-    install() {},
-    onInit() {},
-    onDestroy() {}
-  });
+const mk = (name: string): Plugin<Ctx> => ({
+  name,
+  version: '1.0.0',
+  install() {},
+  onInit() {},
+  onDestroy() {},
+});
 
 /**
  * unregister() tears a plugin down fire-and-forget, so the plugin:destroy
@@ -151,7 +150,7 @@ describe('kernel regression: F11 - teardown paths emit plugin:destroy', () => {
         onInit() {},
         onDestroy() {
           throw new Error('cleanup failed');
-        }
+        },
       });
       await kernel.init();
 

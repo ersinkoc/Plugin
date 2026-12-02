@@ -10,11 +10,9 @@ import { PluginState } from '../../src/types';
 import type { Plugin } from '../../src/index.js';
 
 describe('LifecycleManager', () => {
-  const createInternalPlugin = (
-    plugin: Plugin<unknown>
-  ): InternalPlugin<unknown> => ({
+  const createInternalPlugin = (plugin: Plugin<unknown>): InternalPlugin<unknown> => ({
     plugin,
-    state: PluginState.Registered
+    state: PluginState.Registered,
   });
 
   describe('initialize', () => {
@@ -28,7 +26,7 @@ describe('LifecycleManager', () => {
         install() {},
         async onInit() {
           order.push('p1');
-        }
+        },
       };
 
       const plugin2: Plugin = {
@@ -37,20 +35,15 @@ describe('LifecycleManager', () => {
         install() {},
         async onInit() {
           order.push('p2');
-        }
+        },
       };
 
       const plugins = new Map([
         ['p1', createInternalPlugin(plugin1)],
-        ['p2', createInternalPlugin(plugin2)]
+        ['p2', createInternalPlugin(plugin2)],
       ]);
 
-      await manager.initialize(
-        plugins,
-        ['p1', 'p2'],
-        {},
-        new ErrorBoundary('isolate')
-      );
+      await manager.initialize(plugins, ['p1', 'p2'], {}, new ErrorBoundary('isolate'));
 
       expect(order).toEqual(['p1', 'p2']);
     });
@@ -66,17 +59,12 @@ describe('LifecycleManager', () => {
         install() {},
         async onInit(ctx) {
           receivedContext = ctx;
-        }
+        },
       };
 
       const plugins = new Map([['p1', createInternalPlugin(plugin)]]);
 
-      await manager.initialize(
-        plugins,
-        ['p1'],
-        context,
-        new ErrorBoundary('isolate')
-      );
+      await manager.initialize(plugins, ['p1'], context, new ErrorBoundary('isolate'));
 
       expect(receivedContext).toBe(context);
     });
@@ -87,18 +75,13 @@ describe('LifecycleManager', () => {
         name: 'p1',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       };
 
       const internal = createInternalPlugin(plugin);
       const plugins = new Map([['p1', internal]]);
 
-      await manager.initialize(
-        plugins,
-        ['p1'],
-        {},
-        new ErrorBoundary('isolate')
-      );
+      await manager.initialize(plugins, ['p1'], {}, new ErrorBoundary('isolate'));
 
       expect(internal.state).toBe('ready');
     });
@@ -111,18 +94,13 @@ describe('LifecycleManager', () => {
         name: 'p1',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       };
 
       const internal = createInternalPlugin(plugin);
       const plugins = new Map([['p1', internal]]);
 
-      await manager.initialize(
-        plugins,
-        ['p1'],
-        {},
-        new ErrorBoundary('isolate')
-      );
+      await manager.initialize(plugins, ['p1'], {}, new ErrorBoundary('isolate'));
 
       expect(internal.initializedAt).toBeDefined();
       expect(internal.initializedAt).toBeGreaterThanOrEqual(before);
@@ -134,18 +112,13 @@ describe('LifecycleManager', () => {
       const plugin: Plugin = {
         name: 'p1',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const internal = createInternalPlugin(plugin);
       const plugins = new Map([['p1', internal]]);
 
-      await manager.initialize(
-        plugins,
-        ['p1'],
-        {},
-        new ErrorBoundary('isolate')
-      );
+      await manager.initialize(plugins, ['p1'], {}, new ErrorBoundary('isolate'));
 
       expect(internal.state).toBe('ready');
     });
@@ -158,18 +131,13 @@ describe('LifecycleManager', () => {
         install() {},
         async onInit() {
           await new Promise((resolve) => setTimeout(resolve, 10));
-        }
+        },
       };
 
       const internal = createInternalPlugin(plugin);
       const plugins = new Map([['p1', internal]]);
 
-      await manager.initialize(
-        plugins,
-        ['p1'],
-        {},
-        new ErrorBoundary('isolate')
-      );
+      await manager.initialize(plugins, ['p1'], {}, new ErrorBoundary('isolate'));
 
       expect(internal.state).toBe('ready');
     });
@@ -186,7 +154,7 @@ describe('LifecycleManager', () => {
         install() {},
         async onDestroy() {
           order.push('p1');
-        }
+        },
       };
 
       const plugin2: Plugin = {
@@ -195,19 +163,15 @@ describe('LifecycleManager', () => {
         install() {},
         async onDestroy() {
           order.push('p2');
-        }
+        },
       };
 
       const plugins = new Map([
         ['p1', createInternalPlugin(plugin1)],
-        ['p2', createInternalPlugin(plugin2)]
+        ['p2', createInternalPlugin(plugin2)],
       ]);
 
-      await manager.destroy(
-        plugins,
-        ['p1', 'p2'],
-        new ErrorBoundary('isolate')
-      );
+      await manager.destroy(plugins, ['p1', 'p2'], new ErrorBoundary('isolate'));
 
       expect(order).toEqual(['p2', 'p1']);
     });
@@ -218,7 +182,7 @@ describe('LifecycleManager', () => {
         name: 'p1',
         version: '1.0.0',
         install() {},
-        async onDestroy() {}
+        async onDestroy() {},
       };
 
       const internal = createInternalPlugin(plugin);
@@ -235,7 +199,7 @@ describe('LifecycleManager', () => {
       const plugin: Plugin = {
         name: 'p1',
         version: '1.0.0',
-        install() {}
+        install() {},
       };
 
       const internal = createInternalPlugin(plugin);
@@ -255,7 +219,7 @@ describe('LifecycleManager', () => {
         install() {},
         async onDestroy() {
           await new Promise((resolve) => setTimeout(resolve, 10));
-        }
+        },
       };
 
       const internal = createInternalPlugin(plugin);
@@ -277,18 +241,13 @@ describe('LifecycleManager', () => {
         install() {},
         async onInit() {
           throw new Error('Init error');
-        }
+        },
       };
 
       const plugins = new Map([['p1', createInternalPlugin(plugin)]]);
 
       await expect(
-        manager.initialize(
-          plugins,
-          ['p1'],
-          {},
-          new ErrorBoundary('fail-fast')
-        )
+        manager.initialize(plugins, ['p1'], {}, new ErrorBoundary('fail-fast'))
       ).rejects.toThrow('Init error');
     });
 
@@ -300,7 +259,7 @@ describe('LifecycleManager', () => {
         install() {},
         async onDestroy() {
           throw new Error('Destroy error');
-        }
+        },
       };
 
       const internal = createInternalPlugin(plugin);
@@ -333,19 +292,14 @@ describe('LifecycleManager', () => {
         name: 'p1',
         version: '1.0.0',
         install() {},
-        async onInit() {}
+        async onInit() {},
       };
 
       const plugins = new Map([['p1', createInternalPlugin(plugin)]]);
 
       // p2 doesn't exist in plugins map
       await expect(
-        manager.initialize(
-          plugins,
-          ['p1', 'p2'],
-          {},
-          new ErrorBoundary('isolate')
-        )
+        manager.initialize(plugins, ['p1', 'p2'], {}, new ErrorBoundary('isolate'))
       ).resolves.not.toThrow();
     });
 
@@ -355,7 +309,7 @@ describe('LifecycleManager', () => {
         name: 'p1',
         version: '1.0.0',
         install() {},
-        async onDestroy() {}
+        async onDestroy() {},
       };
 
       const internal = createInternalPlugin(plugin);
@@ -364,11 +318,7 @@ describe('LifecycleManager', () => {
 
       // p2 doesn't exist in plugins map
       await expect(
-        manager.destroy(
-          plugins,
-          ['p1', 'p2'],
-          new ErrorBoundary('isolate')
-        )
+        manager.destroy(plugins, ['p1', 'p2'], new ErrorBoundary('isolate'))
       ).resolves.not.toThrow();
 
       expect(internal.state).toBe('destroyed');

@@ -54,10 +54,7 @@ export class EventBus<TEvents extends object> {
    * handler registered on several events keeps an independent wrapper per
    * event and off() always resolves the right one.
    */
-  private onceWrappers = new Map<
-    string,
-    Map<EventHandler<unknown>, EventHandler<unknown>>
-  >();
+  private onceWrappers = new Map<string, Map<EventHandler<unknown>, EventHandler<unknown>>>();
 
   /**
    * Subscribe to a specific event.
@@ -74,10 +71,7 @@ export class EventBus<TEvents extends object> {
    * // Call unsub() to remove the handler
    * ```
    */
-  on<K extends keyof TEvents>(
-    event: K,
-    handler: EventHandler<TEvents[K]>
-  ): Unsubscribe {
+  on<K extends keyof TEvents>(event: K, handler: EventHandler<TEvents[K]>): Unsubscribe {
     const eventKey = String(event);
     if (!this.handlers.has(eventKey)) {
       this.handlers.set(eventKey, []);
@@ -124,10 +118,7 @@ export class EventBus<TEvents extends object> {
    * bus.off('app:ready', handler); // Works correctly
    * ```
    */
-  once<K extends keyof TEvents>(
-    event: K,
-    handler: EventHandler<TEvents[K]>
-  ): Unsubscribe {
+  once<K extends keyof TEvents>(event: K, handler: EventHandler<TEvents[K]>): Unsubscribe {
     const typedHandler = handler as EventHandler<unknown>;
     const eventKey = String(event);
 
@@ -181,10 +172,7 @@ export class EventBus<TEvents extends object> {
    * bus.off('event', handler); // Cancels the once subscription
    * ```
    */
-  off<K extends keyof TEvents>(
-    event: K,
-    handler: EventHandler<TEvents[K]>
-  ): void {
+  off<K extends keyof TEvents>(event: K, handler: EventHandler<TEvents[K]>): void {
     const eventKey = String(event);
     const handlers = this.handlers.get(eventKey);
     if (handlers) {

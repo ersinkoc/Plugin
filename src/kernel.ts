@@ -14,7 +14,7 @@ import type {
   InternalPlugin,
   KernelState,
   InternalKernelEvents,
-  Plugin
+  Plugin,
 } from './types.js';
 import { PluginState } from './types.js';
 import { KernelState as KS } from './types.js';
@@ -117,10 +117,7 @@ export class KernelInstance<TContext, TEvents extends object> {
     payload: InternalKernelEvents[K]
   ): void {
     // Safe cast: CombinedEvents always includes InternalKernelEvents
-    this.events.emit(
-      event,
-      payload as CombinedEvents<TEvents>[keyof CombinedEvents<TEvents>]
-    );
+    this.events.emit(event, payload as CombinedEvents<TEvents>[keyof CombinedEvents<TEvents>]);
   }
 
   /**
@@ -158,9 +155,7 @@ export class KernelInstance<TContext, TEvents extends object> {
    */
   constructor(config?: KernelConfig<TContext, TEvents>) {
     this.config = config || {};
-    this.context = new ContextManager(
-      (this.config.context as TContext) ?? ({} as TContext)
-    );
+    this.context = new ContextManager((this.config.context as TContext) ?? ({} as TContext));
     this.events = new EventBus<CombinedEvents<TEvents>>();
     this.resolver = new DependencyResolver();
     this.errorBoundary = new ErrorBoundary(
@@ -207,15 +202,12 @@ export class KernelInstance<TContext, TEvents extends object> {
     }
 
     if (this.plugins.has(plugin.name)) {
-      throw new OPluginError(
-        `Plugin '${plugin.name}' is already registered`,
-        'kernel'
-      );
+      throw new OPluginError(`Plugin '${plugin.name}' is already registered`, 'kernel');
     }
 
     const internal: InternalPlugin<TContext> = {
       plugin,
-      state: PluginState.Registered
+      state: PluginState.Registered,
     };
 
     this.plugins.set(plugin.name, internal);
@@ -243,7 +235,7 @@ export class KernelInstance<TContext, TEvents extends object> {
       // Emit kernel event
       this.emitInternal('plugin:install', {
         name: plugin.name,
-        version: plugin.version
+        version: plugin.version,
       });
 
       // Auto-initialize if kernel is already ready
@@ -386,7 +378,7 @@ export class KernelInstance<TContext, TEvents extends object> {
       // ErrorBoundary already converts non-Errors to Errors
       this.emitInternal('plugin:error', {
         name,
-        error: error as Error
+        error: error as Error,
       });
     }
   }
@@ -512,8 +504,7 @@ export class KernelInstance<TContext, TEvents extends object> {
     // Call onDestroy if plugin was initialized (Ready) or just finished initializing
     // After waiting for pendingInit, the state could be Ready or Failed
     if (
-      (internal.state === PluginState.Ready ||
-        internal.state === PluginState.Failed) &&
+      (internal.state === PluginState.Ready || internal.state === PluginState.Failed) &&
       internal.plugin.onDestroy
     ) {
       try {
@@ -575,10 +566,8 @@ export class KernelInstance<TContext, TEvents extends object> {
     if (internal.state === PluginState.Ready) {
       try {
         if (internal.plugin.onDestroy) {
-          await this.errorBoundary.withBoundary(
-            name,
-            internal.plugin,
-            async () => internal.plugin.onDestroy!()
+          await this.errorBoundary.withBoundary(name, internal.plugin, async () =>
+            internal.plugin.onDestroy!()
           );
         }
         this.emitInternal('plugin:destroy', { name });
@@ -593,10 +582,8 @@ export class KernelInstance<TContext, TEvents extends object> {
 
       try {
         if (internal.plugin.onInit) {
-          await this.errorBoundary.withBoundary(
-            name,
-            internal.plugin,
-            async () => internal.plugin.onInit!(this.context.get())
+          await this.errorBoundary.withBoundary(name, internal.plugin, async () =>
+            internal.plugin.onInit!(this.context.get())
           );
         }
 
@@ -663,7 +650,7 @@ export class KernelInstance<TContext, TEvents extends object> {
 
       this.emitInternal('kernel:ready', {
         timestamp: Date.now(),
-        plugins: Array.from(this.plugins.keys())
+        plugins: Array.from(this.plugins.keys()),
       });
 
       if (this.config.onAfterInit) {
@@ -739,11 +726,8 @@ export class KernelInstance<TContext, TEvents extends object> {
       order = Array.from(this.plugins.keys());
     }
 
-    await this.lifecycle.destroy(
-      this.plugins,
-      order,
-      this.errorBoundary,
-      (name) => this.emitInternal('plugin:destroy', { name })
+    await this.lifecycle.destroy(this.plugins, order, this.errorBoundary, (name) =>
+      this.emitInternal('plugin:destroy', { name })
     );
 
     this.state = KS.Destroyed;
@@ -807,9 +791,7 @@ export class KernelInstance<TContext, TEvents extends object> {
    * }
    * ```
    */
-  getPlugin<T extends Plugin<TContext> = Plugin<TContext>>(
-    name: string
-  ): T | undefined {
+  getPlugin<T extends Plugin<TContext> = Plugin<TContext>>(name: string): T | undefined {
     return this.plugins.get(name)?.plugin as T | undefined;
   }
 
@@ -1008,10 +990,7 @@ export class KernelInstance<TContext, TEvents extends object> {
    * });
    * ```
    */
-  onPattern(
-    pattern: string,
-    handler: (event: string, payload: unknown) => void
-  ): Unsubscribe {
+  onPattern(pattern: string, handler: (event: string, payload: unknown) => void): Unsubscribe {
     return this.events.onPattern(pattern, handler);
   }
 

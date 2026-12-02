@@ -11,7 +11,7 @@ export default defineConfig({
         lines: 100,
         functions: 100,
         branches: 98,
-        statements: 100
+        statements: 100,
       },
       include: ['src/**/*.ts'],
       exclude: [
@@ -22,8 +22,8 @@ export default defineConfig({
         'tests/',
         '**/*.test.ts',
         '**/*.config.ts',
-        '**/*.config.js'
-      ]
-    }
-  }
+        '**/*.config.js',
+      ],
+    },
+  },
 });

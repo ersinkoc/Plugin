@@ -31,7 +31,7 @@ function tracked(
     },
     onDestroy() {
       if (phase === 'onDestroy') log.push(name);
-    }
+    },
   };
 }
 
@@ -108,7 +108,7 @@ describe('kernel regression: F2 - plugin lifecycle events fire on init/destroy',
       install() {},
       onInit() {
         throw new Error('boom');
-      }
+      },
     });
 
     await kernel.init();
@@ -140,7 +140,7 @@ describe('kernel regression: F3 - a throwing use() leaves no trace', () => {
       version: '1.0.0',
       dependencies: ['does-not-exist'],
       install: sideEffect,
-      onInit() {}
+      onInit() {},
     } as unknown as Plugin<Ctx>;
 
     expect(() => kernel.use(bad)).toThrow(/Missing dependency/);
@@ -159,7 +159,7 @@ describe('kernel regression: F3 - a throwing use() leaves no trace', () => {
       version: '1.0.0',
       dependencies: ['ghost'],
       install() {},
-      onInit() {}
+      onInit() {},
     } as unknown as Plugin<Ctx>;
 
     expect(() => kernel.use(bad)).toThrow();
@@ -179,7 +179,7 @@ describe('kernel regression: F3 - a throwing use() leaves no trace', () => {
       install() {
         throw new Error('install exploded');
       },
-      onInit() {}
+      onInit() {},
     } as unknown as Plugin<Ctx>;
 
     expect(() => kernel.use(exploding)).toThrow('install exploded');
@@ -203,7 +203,7 @@ describe('kernel regression: F9 - unregister() never leaks an unhandled rejectio
         onInit() {},
         onDestroy() {
           return Promise.reject(new Error('cleanup failed'));
-        }
+        },
       });
 
       await kernel.init();
@@ -235,7 +235,7 @@ describe('kernel regression: F9 - unregister() never leaks an unhandled rejectio
         onDestroy() {
           ran = true;
           throw new Error('sync cleanup failed');
-        }
+        },
       });
 
       await kernel.init();
@@ -266,7 +266,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
       onInit() {
         inits.push('db');
         acquired.push('db-connection');
-      }
+      },
     });
     kernel.use({
       name: 'broken',
@@ -274,7 +274,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
       install() {},
       onInit() {
         throw new Error('cannot connect');
-      }
+      },
     });
 
     await expect(kernel.init()).rejects.toThrow(AggregateError);
@@ -299,7 +299,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
       install() {},
       onInit() {
         attempts.push('stable');
-      }
+      },
     });
 
     let brokenAttempts = 0;
@@ -311,7 +311,7 @@ describe('kernel regression: F10 - retrying init() does not re-initialise', () =
         attempts.push('flaky');
         brokenAttempts += 1;
         if (brokenAttempts === 1) throw new Error('first attempt fails');
-      }
+      },
     });
 
     await expect(kernel.init()).rejects.toThrow(AggregateError);
@@ -343,7 +343,7 @@ describe('kernel: unregister() of an initializing plugin', () => {
         async onInit() {
           await new Promise((r) => setTimeout(r, 10));
         },
-        onDestroy: destroy
+        onDestroy: destroy,
       });
 
       expect(kernel.unregister('slow')).toBe(true);
@@ -369,7 +369,7 @@ describe('kernel: reload() of a plugin that is not ready', () => {
       version: '1.0.0',
       install() {},
       onInit: init,
-      onDestroy: destroy
+      onDestroy: destroy,
     });
 
     await kernel.reload('not-ready');
@@ -398,7 +398,7 @@ describe('kernel regression: destroy() during init()', () => {
           log.push('init:a');
           await gate.promise;
         },
-        onDestroy: () => void log.push('destroy:a')
+        onDestroy: () => void log.push('destroy:a'),
       })
       .use(tracked('b', ['a'], log, 'onInit'));
 
@@ -424,7 +424,7 @@ describe('kernel regression: destroy() during init()', () => {
           await gate.promise;
           throw new Error('boom');
         },
-        onDestroy: () => void destroyed.push('a')
+        onDestroy: () => void destroyed.push('a'),
       })
       .use(tracked('b', ['a'], destroyed, 'onDestroy'));
 
@@ -446,7 +446,7 @@ describe('kernel regression: overlapping destroy() calls', () => {
     const gate = deferred();
     const kernel = createKernel<Ctx>({
       onBeforeDestroy: () => gate.promise,
-      onAfterDestroy
+      onAfterDestroy,
     }).use({ name: 'db', version: '1.0.0', install() {}, onDestroy });
     await kernel.init();
 
@@ -467,7 +467,7 @@ describe('kernel regression: overlapping destroy() calls', () => {
           fail = false;
           throw new Error('hook failed');
         }
-      }
+      },
     }).use({ name: 'db', version: '1.0.0', install() {}, onDestroy });
     await kernel.init();
 
@@ -490,7 +490,7 @@ describe('kernel regression: unregister during init()', () => {
         await gate.promise;
         log.push('init');
       },
-      onDestroy: () => void log.push('destroy')
+      onDestroy: () => void log.push('destroy'),
     };
     return { gate, plugin };
   }
@@ -521,9 +521,7 @@ describe('kernel regression: unregister during init()', () => {
     const log: string[] = [];
     const { gate, plugin } = gated(log);
     const kernel = createKernel<Ctx>().use(plugin);
-    const destroyed = new Promise<void>((resolve) =>
-      kernel.on('plugin:destroy', () => resolve())
-    );
+    const destroyed = new Promise<void>((resolve) => kernel.on('plugin:destroy', () => resolve()));
 
     const init = kernel.init();
     expect(kernel.unregister('a')).toBe(true);
@@ -545,7 +543,7 @@ describe('kernel regression: unregister during init()', () => {
       version: '1.0.0',
       install() {},
       onInit,
-      onDestroy
+      onDestroy,
     });
 
     const init = kernel.init();
@@ -571,7 +569,7 @@ describe('kernel regression: unregisterAsync() racing destroy()', () => {
       async onDestroy() {
         destroys++;
         await gate.promise;
-      }
+      },
     });
     await kernel.init();
 
@@ -663,7 +661,7 @@ describe('kernel regression: replace() keeps dependents', () => {
   });
 });
 
-describe('kernel regression: re-registering a plugin restores dependents\' edges', () => {
+describe("kernel regression: re-registering a plugin restores dependents' edges", () => {
   it('destroys dependents first after unregisterAsync() + use() of their dependency', async () => {
     const destroyed: string[] = [];
     const kernel = createKernel<Ctx>()
@@ -703,9 +701,7 @@ describe('kernel regression: re-registering a plugin restores dependents\' edges
     await kernel.init();
     await kernel.unregisterAsync('db');
 
-    expect(() => kernel.use(tracked('db', ['api'], log, 'onInit'))).toThrow(
-      /Circular dependency/
-    );
+    expect(() => kernel.use(tracked('db', ['api'], log, 'onInit'))).toThrow(/Circular dependency/);
     expect(kernel.hasPlugin('db')).toBe(false);
     expect(kernel.getDependencyGraph()).toEqual({ api: [] });
   });

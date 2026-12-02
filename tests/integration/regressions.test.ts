@@ -35,7 +35,13 @@ describe('regressions', () => {
 
     let failure: unknown;
     try {
-      kernel.use({ name: 'dependent', version: '1.0.0', dependencies: ['missing'], install: () => {}, onInit });
+      kernel.use({
+        name: 'dependent',
+        version: '1.0.0',
+        dependencies: ['missing'],
+        install: () => {},
+        onInit,
+      });
       await kernel.waitForPlugin('dependent');
     } catch (error) {
       failure = error;

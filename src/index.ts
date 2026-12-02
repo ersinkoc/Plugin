@@ -29,12 +29,7 @@ export type { ErrorStrategy, PluginFactory } from './types.js';
 
 // Re-exports from @oxog/types
 export { PluginError } from '@oxog/types';
-export type {
-  Kernel,
-  MaybePromise,
-  Unsubscribe,
-  EventMap
-} from '@oxog/types';
+export type { Kernel, MaybePromise, Unsubscribe, EventMap } from '@oxog/types';
 
 // `Plugin` is re-exported from this package rather than from `@oxog/types`:
 // it is structurally the same, except that `install()` receives the indexable
@@ -123,10 +118,7 @@ import { KernelInstance } from './kernel.js';
  * });
  * ```
  */
-export function createKernel<
-  TContext = unknown,
-  TEvents extends object = EventMap
->(options?: {
+export function createKernel<TContext = unknown, TEvents extends object = EventMap>(options?: {
   /** Initial shared context value */
   context?: TContext;
   /** Error handling strategy: 'isolate' | 'fail-fast' | 'collect' */

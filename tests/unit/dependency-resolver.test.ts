@@ -31,7 +31,7 @@ describe('DependencyResolver', () => {
       expect(resolver.getGraph()).toEqual({
         a: ['b'],
         b: [],
-        c: ['a']
+        c: ['a'],
       });
     });
   });
@@ -318,7 +318,7 @@ describe('DependencyResolver', () => {
 
     it('should detect cycle with multiple entry points', () => {
       const resolver = new DependencyResolver();
-      resolver.addPlugin('x', []);  // Independent plugin
+      resolver.addPlugin('x', []); // Independent plugin
       resolver.addPlugin('a', ['b']);
       resolver.addPlugin('b', ['c']);
       resolver.addPlugin('c', ['a']); // Cycle in separate component
@@ -341,7 +341,7 @@ describe('DependencyResolver', () => {
 
       expect(resolver.getGraph()).toEqual({
         a: ['b'],
-        b: []
+        b: [],
       });
     });
 

@@ -103,21 +103,14 @@ export class DependencyResolver {
     // Check for missing dependencies
     for (const dep of deps) {
       if (!this.graph.has(dep)) {
-        throw new PluginError(
-          `Missing dependency: '${dep}' required by '${name}'`,
-          name
-        );
+        throw new PluginError(`Missing dependency: '${dep}' required by '${name}'`, name);
       }
     }
 
     // Check for circular dependencies involving this plugin
     const cycle = this.detectCycle();
     if (cycle && cycle.includes(name)) {
-      throw new PluginError(
-        `Circular dependency detected: ${cycle.join(' -> ')}`,
-        name,
-        { cycle }
-      );
+      throw new PluginError(`Circular dependency detected: ${cycle.join(' -> ')}`, name, { cycle });
     }
   }
 
@@ -153,10 +146,7 @@ export class DependencyResolver {
     for (const [name, deps] of this.graph) {
       for (const dep of deps) {
         if (!this.graph.has(dep)) {
-          throw new PluginError(
-            `Missing dependency: '${dep}' required by '${name}'`,
-            name
-          );
+          throw new PluginError(`Missing dependency: '${dep}' required by '${name}'`, name);
         }
       }
     }
@@ -199,11 +189,9 @@ export class DependencyResolver {
     if (result.length !== fullGraph.size) {
       const cycle = this.detectCycle()!;
       // Report a plugin in the cycle (the first one found), not the resolver.
-      throw new PluginError(
-        `Circular dependency detected: ${cycle.join(' -> ')}`,
-        cycle[0]!,
-        { cycle }
-      );
+      throw new PluginError(`Circular dependency detected: ${cycle.join(' -> ')}`, cycle[0]!, {
+        cycle,
+      });
     }
 
     return result;

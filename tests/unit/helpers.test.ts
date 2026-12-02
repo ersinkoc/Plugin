@@ -20,14 +20,16 @@ describe('helpers', () => {
         prefix?: string;
       }
 
-      const createLogger = definePlugin<Record<string, unknown>, LoggerOptions>((options: LoggerOptions) => ({
-        name: 'logger',
-        version: '1.0.0',
-        install(kernel) {
-          kernel.logLevel = options.level;
-          kernel.prefix = options.prefix || '[LOG]';
-        },
-      }));
+      const createLogger = definePlugin<Record<string, unknown>, LoggerOptions>(
+        (options: LoggerOptions) => ({
+          name: 'logger',
+          version: '1.0.0',
+          install(kernel) {
+            kernel.logLevel = options.level;
+            kernel.prefix = options.prefix || '[LOG]';
+          },
+        })
+      );
 
       const plugin = createLogger({ level: 'info', prefix: '[APP]' });
       expect(plugin.name).toBe('logger');
@@ -36,15 +38,17 @@ describe('helpers', () => {
     });
 
     it('should work with plugins that have all lifecycle hooks', () => {
-      const createPlugin = definePlugin<{ env: string }, { name: string }>((options: { name: string }) => ({
-        name: options.name,
-        version: '1.0.0',
-        dependencies: [],
-        install: () => {},
-        onInit: async () => {},
-        onDestroy: async () => {},
-        onError: () => {},
-      }));
+      const createPlugin = definePlugin<{ env: string }, { name: string }>(
+        (options: { name: string }) => ({
+          name: options.name,
+          version: '1.0.0',
+          dependencies: [],
+          install: () => {},
+          onInit: async () => {},
+          onDestroy: async () => {},
+          onError: () => {},
+        })
+      );
 
       const plugin = createPlugin({ name: 'full-plugin' });
       expect(plugin.name).toBe('full-plugin');
