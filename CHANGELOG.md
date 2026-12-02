@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-02
+
 ### Documentation
 - Every README example is tested: `tests/readme/readme-examples.test.ts` runs the Quick Start verbatim against the sources, type-checks the typed-events example (its `// type error` line is a `@ts-expect-error`), compiles the `Plugin` interface listing against the exported type, and fails when a README block changes without it.
 
