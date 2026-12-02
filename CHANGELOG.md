@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Changed
 - No runtime dependencies: `@oxog/types` is bundled into the build, JavaScript and type declarations alike, so installing `@oxog/plugin` installs nothing else. The public API and its types are unchanged; `PluginError`, `Kernel`, `MaybePromise`, `Unsubscribe` and `EventMap` are still exported, now from this package's own declarations.
 - `PluginError` exported by `@oxog/plugin` is now a bundled copy of the class from `@oxog/types`. Errors thrown by the kernel are instances of it, so `instanceof PluginError` with `PluginError` imported from `@oxog/plugin` keeps working, but `instanceof` against `PluginError` (or `OxogError`, or `isPluginError()`) from `@oxog/types` is false for them. Check `error.name === 'PluginError'` or `error.code === 'PLUGIN_ERROR'` when mixing the two packages. The interfaces (`Kernel`, `Plugin`) stay structural, so upstream `@oxog/types` plugins and kernels are still accepted.
