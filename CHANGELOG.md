@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-02
+
 ### Fixed
 - `unregister()` / `unregisterAsync()` of a plugin whose `onInit` was still running inside `init()` never called its `onDestroy`, so whatever `onInit` set up was never released. They now wait for that `onInit` to finish (or fail) and then call `onDestroy` once; `unregisterAsync()` resolves after it. A retried `init()` no longer initializes the plugin again.
 - `unregisterAsync()` racing `destroy()` could call a plugin's `onDestroy` twice when it was slow (async). The plugin is now removed from the kernel as soon as `unregisterAsync()` starts, as `unregister()` already did, so `destroy()` no longer sees it; `hasPlugin()` returns `false` from that point. Registering the same name again during that time no longer loses track of the new plugin's initialization in `waitForPlugin()`.

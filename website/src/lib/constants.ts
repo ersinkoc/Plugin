@@ -2,7 +2,7 @@ export const PACKAGE_NAME = '@oxog/plugin';
 export const PACKAGE_SHORT_NAME = 'plugin';
 export const GITHUB_REPO = 'ersinkoc/Plugin';
 export const NPM_PACKAGE = '@oxog/plugin';
-export const VERSION = '1.2.1';
+export const VERSION = '1.2.2';
 export const DESCRIPTION = 'Micro-kernel plugin system for the @oxog ecosystem with typed events, lifecycle hooks, and dependency resolution.';
 export const DOMAIN = 'plugin.oxog.dev';
 
