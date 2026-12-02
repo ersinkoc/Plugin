@@ -70,6 +70,9 @@ export class LifecycleManager<TContext> {
 
       internal.state = PluginState.Initializing;
 
+      let settle!: () => void;
+      internal.initializing = new Promise<void>((resolve) => (settle = resolve));
+
       try {
         await errorBoundary.withBoundary(name, internal.plugin, async () => {
           if (internal.plugin.onInit) {
@@ -81,14 +84,18 @@ export class LifecycleManager<TContext> {
         internal.initializedAt = Date.now();
         onInitialized?.(name);
       } catch (error) {
+        // Mark plugin as failed (also under 'fail-fast', so an unregister()
+        // waiting on this onInit still runs onDestroy)
+        internal.state = PluginState.Failed;
         // For 'fail-fast', re-throw immediately
         if (strategy === 'fail-fast') {
           throw error;
         }
         // For 'isolate' and 'collect', continue with other plugins
         // Errors are collected by the error boundary
-        // Mark plugin as failed
-        internal.state = PluginState.Failed;
+      } finally {
+        internal.initializing = undefined;
+        settle();
       }
     }
   }

@@ -220,6 +220,14 @@ export class KernelInstance<TContext, TEvents extends object> {
 
     this.plugins.set(plugin.name, internal);
     this.resolver.addPlugin(plugin.name, [...(plugin.dependencies || [])]);
+    // Edges come from declarations. Unregistering a plugin strips it from its
+    // dependents' edges, so registering that name again must restore them
+    // (before validation below, so a cycle through them is still rejected).
+    for (const [name, other] of this.plugins) {
+      if (other.plugin.dependencies?.includes(plugin.name)) {
+        this.resolver.addDependency(name, plugin.name);
+      }
+    }
 
     try {
       // Validate dependencies before install() runs, so a rejected
@@ -247,7 +255,11 @@ export class KernelInstance<TContext, TEvents extends object> {
         // Clean up after completion
         // initializeWithDependencies never rejects: failures become plugin:error events
         void initPromise.finally(() => {
-          this.pendingInits.delete(plugin.name);
+          // Only our own entry: after an unregister the name may already be
+          // registered again, with its own pending init.
+          if (this.pendingInits.get(plugin.name) === initPromise) {
+            this.pendingInits.delete(plugin.name);
+          }
         });
       }
     } catch (error) {
@@ -421,8 +433,10 @@ export class KernelInstance<TContext, TEvents extends object> {
     const internal = this.plugins.get(name);
     if (!internal) return false;
 
-    // Handle initializing plugins - wait for init then destroy (fire-and-forget)
-    const pendingInit = this.pendingInits.get(name);
+    // Handle initializing plugins - wait for init then destroy (fire-and-forget).
+    // The onInit may be a late one (use() after init()) or one that
+    // kernel.init() is running right now.
+    const pendingInit = this.pendingInits.get(name) ?? internal.initializing;
     if (internal.state === PluginState.Initializing && pendingInit) {
       // Fire and forget: wait for init, then call onDestroy
       void pendingInit
@@ -474,18 +488,25 @@ export class KernelInstance<TContext, TEvents extends object> {
     const internal = this.plugins.get(name);
     if (!internal) return false;
 
-    // Wait for pending initialization to complete
-    const pendingInit = this.pendingInits.get(name);
+    // Detach before waiting, as unregister() does: a running kernel.init()
+    // (including a retry) must not initialize it again, and a concurrent
+    // destroy() must not run its onDestroy a second time.
+    const pendingInit = this.pendingInits.get(name) ?? internal.initializing;
+    this.pendingInits.delete(name);
+    this.plugins.delete(name);
+    this.resolver.removePlugin(name);
+
+    // Wait for pending initialization to complete (a late plugin's, or the
+    // onInit kernel.init() is running right now)
     if (internal.state === PluginState.Initializing && pendingInit) {
       try {
         await pendingInit;
         /* c8 ignore start */
       } catch {
-        // Defensive: initializePlugin catches errors internally, so pendingInit
-        // won't reject. This catch exists for safety if implementation changes.
+        // Defensive: neither promise rejects (initializePlugin catches errors
+        // internally, LifecycleManager settles `initializing` in a finally).
       }
       /* c8 ignore stop */
-      this.pendingInits.delete(name);
     }
 
     // Call onDestroy if plugin was initialized (Ready) or just finished initializing
@@ -502,9 +523,6 @@ export class KernelInstance<TContext, TEvents extends object> {
         // Ignore errors during unregister
       }
     }
-
-    this.plugins.delete(name);
-    this.resolver.removePlugin(name);
 
     return true;
   }
@@ -523,6 +541,8 @@ export class KernelInstance<TContext, TEvents extends object> {
    * ```
    */
   async replace(plugin: Plugin<TContext>): Promise<void> {
+    // unregisterAsync() strips the edges of plugins that depend on this name;
+    // use() restores them from their declarations.
     await this.unregisterAsync(plugin.name);
     this.use(plugin);
 

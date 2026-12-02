@@ -46,6 +46,20 @@ export class DependencyResolver {
   }
 
   /**
+   * Add a single dependency edge to a registered plugin (no-op if the plugin
+   * is unknown or already has it).
+   *
+   * @param name - Plugin name
+   * @param dependency - Name of the plugin it depends on
+   */
+  addDependency(name: string, dependency: string): void {
+    const deps = this.graph.get(name);
+    if (deps && !deps.includes(dependency)) {
+      deps.push(dependency);
+    }
+  }
+
+  /**
    * Remove a plugin from the dependency graph.
    *
    * Also removes this plugin from other plugins' dependency lists.

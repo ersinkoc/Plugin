@@ -101,6 +101,12 @@ export interface InternalPlugin<TContext> {
 
   /** Timestamp when plugin was initialized */
   initializedAt?: number;
+
+  /**
+   * While `kernel.init()` runs this plugin's `onInit`: settles once that
+   * `onInit` has finished and the state is updated, so unregister() can wait.
+   */
+  initializing?: Promise<void>;
 }
 
 /**

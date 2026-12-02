@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `unregister()` / `unregisterAsync()` of a plugin whose `onInit` was still running inside `init()` never called its `onDestroy`, so whatever `onInit` set up was never released. They now wait for that `onInit` to finish (or fail) and then call `onDestroy` once; `unregisterAsync()` resolves after it. A retried `init()` no longer initializes the plugin again.
+- `unregisterAsync()` racing `destroy()` could call a plugin's `onDestroy` twice when it was slow (async). The plugin is now removed from the kernel as soon as `unregisterAsync()` starts, as `unregister()` already did, so `destroy()` no longer sees it; `hasPlugin()` returns `false` from that point. Registering the same name again during that time no longer loses track of the new plugin's initialization in `waitForPlugin()`.
+- `replace()` dropped the dependency of every plugin that depended on the replaced one, so `destroy()` could tear the replacement down before its dependents. Dependents now keep depending on the replacement, and a replacement that would close a dependency cycle is rejected with a circular-dependency error.
+- Unregistering a plugin and registering it again with `use()` had the same problem: plugins that declare it in `dependencies` lost that dependency, so they could be initialized after it or destroyed after it. Registering a plugin now restores the dependency for every registered plugin that declares it, and a registration that would close a cycle that way is rejected. While the plugin is unregistered, its dependents still do not depend on it (`getDependencyGraph()` omits it), as before.
+
 ## [1.2.1] - 2026-12-02
 
 ### Fixed

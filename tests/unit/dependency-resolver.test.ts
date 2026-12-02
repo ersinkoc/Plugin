@@ -61,6 +61,24 @@ describe('DependencyResolver', () => {
     });
   });
 
+  describe('addDependency', () => {
+    it('adds a missing edge once', () => {
+      const resolver = new DependencyResolver();
+      resolver.addPlugin('b', []);
+      resolver.addDependency('b', 'a');
+      resolver.addDependency('b', 'a');
+
+      expect(resolver.getGraph()).toEqual({ b: ['a'] });
+    });
+
+    it('ignores an unknown plugin', () => {
+      const resolver = new DependencyResolver();
+      resolver.addDependency('ghost', 'a');
+
+      expect(resolver.getGraph()).toEqual({});
+    });
+  });
+
   describe('resolve - simple ordering', () => {
     it('should return single plugin with no deps', () => {
       const resolver = new DependencyResolver();

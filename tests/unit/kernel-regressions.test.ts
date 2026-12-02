@@ -478,3 +478,235 @@ describe('kernel regression: overlapping destroy() calls', () => {
     expect(kernel.isDestroyed()).toBe(true);
   });
 });
+
+describe('kernel regression: unregister during init()', () => {
+  function gated(log: string[]) {
+    const gate = deferred();
+    const plugin: Plugin<Ctx> = {
+      name: 'a',
+      version: '1.0.0',
+      install() {},
+      async onInit() {
+        await gate.promise;
+        log.push('init');
+      },
+      onDestroy: () => void log.push('destroy')
+    };
+    return { gate, plugin };
+  }
+
+  it('unregisterAsync() waits for the running onInit, then destroys it once', async () => {
+    const log: string[] = [];
+    const { gate, plugin } = gated(log);
+    const kernel = createKernel<Ctx>().use(plugin);
+
+    const init = kernel.init();
+    let settled = false;
+    const removed = kernel.unregisterAsync('a').then((result) => {
+      settled = true;
+      return result;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    gate.resolve();
+    await expect(removed).resolves.toBe(true);
+    await init;
+    await kernel.destroy();
+
+    expect(log).toEqual(['init', 'destroy']);
+  });
+
+  it('unregister() runs onDestroy after the running onInit settles', async () => {
+    const log: string[] = [];
+    const { gate, plugin } = gated(log);
+    const kernel = createKernel<Ctx>().use(plugin);
+    const destroyed = new Promise<void>((resolve) =>
+      kernel.on('plugin:destroy', () => resolve())
+    );
+
+    const init = kernel.init();
+    expect(kernel.unregister('a')).toBe(true);
+    gate.resolve();
+    await init;
+    await destroyed;
+    await kernel.destroy();
+
+    expect(log).toEqual(['init', 'destroy']);
+  });
+
+  it('a retried init() does not initialize it again after a fail-fast failure', async () => {
+    const onInit = vi.fn<() => Promise<void>>();
+    const onDestroy = vi.fn();
+    const gate = deferred();
+    onInit.mockImplementation(() => gate.promise.then(() => Promise.reject(new Error('boom'))));
+    const kernel = createKernel<Ctx>({ errorStrategy: 'fail-fast' }).use({
+      name: 'a',
+      version: '1.0.0',
+      install() {},
+      onInit,
+      onDestroy
+    });
+
+    const init = kernel.init();
+    const removed = kernel.unregisterAsync('a');
+    gate.resolve();
+    await expect(init).rejects.toThrow('boom');
+    await removed;
+    await kernel.init();
+
+    expect(onInit).toHaveBeenCalledTimes(1);
+    expect(onDestroy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('kernel regression: unregisterAsync() racing destroy()', () => {
+  it('runs a slow onDestroy once', async () => {
+    let destroys = 0;
+    const gate = deferred();
+    const kernel = createKernel<Ctx>().use({
+      name: 'p',
+      version: '1.0.0',
+      install() {},
+      async onDestroy() {
+        destroys++;
+        await gate.promise;
+      }
+    });
+    await kernel.init();
+
+    const removed = kernel.unregisterAsync('p');
+    const destroyed = kernel.destroy();
+    gate.resolve();
+    await Promise.all([removed, destroyed]);
+
+    expect(destroys).toBe(1);
+  });
+
+  it('keeps tracking the init of a plugin re-registered under the same name', async () => {
+    const oldInit = deferred();
+    const newInit = deferred();
+    const kernel = createKernel<Ctx>();
+    await kernel.init();
+    kernel.use({ name: 'p', version: '1.0.0', install() {}, onInit: () => oldInit.promise });
+
+    const removed = kernel.unregisterAsync('p');
+    kernel.use({ name: 'p', version: '2.0.0', install() {}, onInit: () => newInit.promise });
+    oldInit.resolve();
+    await removed;
+
+    let ready = false;
+    const waited = kernel.waitForPlugin('p').then(() => {
+      ready = true;
+    });
+    await Promise.resolve();
+    expect(ready).toBe(false);
+    newInit.resolve();
+    await waited;
+    expect(ready).toBe(true);
+  });
+});
+
+describe('kernel regression: replace() keeps dependents', () => {
+  it('destroys dependents before the replaced plugin', async () => {
+    const destroyed: string[] = [];
+    const kernel = createKernel<Ctx>()
+      .use(tracked('db', [], destroyed, 'onDestroy'))
+      .use(tracked('api', ['db'], destroyed, 'onDestroy'));
+    await kernel.init();
+
+    await kernel.replace(tracked('db', [], destroyed, 'onDestroy'));
+    destroyed.length = 0;
+    await kernel.destroy();
+
+    expect(destroyed).toEqual(['api', 'db']);
+  });
+
+  it('keeps the edge in the dependency graph', async () => {
+    const log: string[] = [];
+    const kernel = createKernel<Ctx>()
+      .use(tracked('db', [], log, 'onInit'))
+      .use(tracked('api', ['db'], log, 'onInit'));
+    await kernel.init();
+
+    await kernel.replace(tracked('db', [], log, 'onInit'));
+
+    expect(kernel.getDependencyGraph()).toEqual({ api: ['db'], db: [] });
+  });
+
+  it('rejects a replacement that would close a cycle', async () => {
+    const log: string[] = [];
+    const kernel = createKernel<Ctx>()
+      .use(tracked('db', [], log, 'onInit'))
+      .use(tracked('api', ['db'], log, 'onInit'));
+    await kernel.init();
+
+    await expect(kernel.replace(tracked('db', ['api'], log, 'onInit'))).rejects.toThrow(
+      /Circular dependency/
+    );
+  });
+
+  it('does not bring back a dependent removed while replace() waits', async () => {
+    const log: string[] = [];
+    const gate = deferred();
+    const kernel = createKernel<Ctx>()
+      .use({ ...tracked('db', [], log, 'onInit'), onDestroy: () => gate.promise })
+      .use(tracked('api', ['db'], log, 'onInit'));
+    await kernel.init();
+
+    const replaced = kernel.replace(tracked('db', [], log, 'onInit'));
+    await kernel.unregisterAsync('api');
+    gate.resolve();
+    await replaced;
+
+    expect(kernel.getDependencyGraph()).toEqual({ db: [] });
+  });
+});
+
+describe('kernel regression: re-registering a plugin restores dependents\' edges', () => {
+  it('destroys dependents first after unregisterAsync() + use() of their dependency', async () => {
+    const destroyed: string[] = [];
+    const kernel = createKernel<Ctx>()
+      .use(tracked('db', [], destroyed, 'onDestroy'))
+      .use(tracked('api', ['db'], destroyed, 'onDestroy'));
+    await kernel.init();
+
+    await kernel.unregisterAsync('db');
+    expect(kernel.getDependencyGraph()).toEqual({ api: [] });
+    kernel.use(tracked('db', [], destroyed, 'onDestroy'));
+    await kernel.waitForAll();
+    expect(kernel.getDependencyGraph()).toEqual({ api: ['db'], db: [] });
+
+    destroyed.length = 0;
+    await kernel.destroy();
+    expect(destroyed).toEqual(['api', 'db']);
+  });
+
+  it('initializes dependencies first after unregister() + use() before init()', async () => {
+    const inited: string[] = [];
+    const kernel = createKernel<Ctx>()
+      .use(tracked('db', [], inited, 'onInit'))
+      .use(tracked('api', ['db'], inited, 'onInit'));
+
+    kernel.unregister('db');
+    kernel.use(tracked('db', [], inited, 'onInit'));
+    await kernel.init();
+
+    expect(inited).toEqual(['db', 'api']);
+  });
+
+  it('rejects a re-registration that closes a cycle through a restored edge', async () => {
+    const log: string[] = [];
+    const kernel = createKernel<Ctx>()
+      .use(tracked('db', [], log, 'onInit'))
+      .use(tracked('api', ['db'], log, 'onInit'));
+    await kernel.init();
+    await kernel.unregisterAsync('db');
+
+    expect(() => kernel.use(tracked('db', ['api'], log, 'onInit'))).toThrow(
+      /Circular dependency/
+    );
+    expect(kernel.hasPlugin('db')).toBe(false);
+    expect(kernel.getDependencyGraph()).toEqual({ api: [] });
+  });
+});
