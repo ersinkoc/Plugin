@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `deepUpdateContext()` assigns a `Date`, `Map`, `Set` or class instance as is. It copied the object's own properties into a plain object, so a service put in the context lost its methods (`kernel.deepUpdateContext({ services: { db } })` replacing an existing `db` left an object without `query()`), and a `Date` or `Map` became `{}`. Plain objects are still merged recursively.
+
 ## [1.2.3] - 2026-12-02
 
 ### Documentation

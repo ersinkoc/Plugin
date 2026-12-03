@@ -128,6 +128,13 @@ export class ContextManager<TContext> {
       return [...(source as unknown[])];
     }
 
+    // Only plain objects are merged: a Date, Map or class instance (a service) is
+    // assigned as is, since copying its own properties would drop its prototype.
+    const proto: unknown = Object.getPrototypeOf(source);
+    if (proto !== Object.prototype && proto !== null) {
+      return source;
+    }
+
     // If target is not an object or is null or is an array, return a shallow copy of source
     if (target === null || typeof target !== 'object' || Array.isArray(target)) {
       return { ...source };

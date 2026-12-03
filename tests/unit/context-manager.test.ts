@@ -246,5 +246,36 @@ describe('ContextManager', () => {
 
       expect(manager.get()).toEqual({ value: { nested: 42 } });
     });
+
+    it('assigns Dates, Maps and class instances instead of copying them', () => {
+      class Db {
+        query(): string {
+          return 'rows';
+        }
+      }
+      type Context = { services: { db: Db }; startedAt?: Date; cache?: Map<string, number> };
+      const manager = new ContextManager<Context>({ services: { db: new Db() } });
+      const db = new Db();
+      const startedAt = new Date(0);
+      const cache = new Map([['k', 1]]);
+
+      manager.deepUpdate({ services: { db }, startedAt, cache });
+
+      expect(manager.get().services.db).toBe(db);
+      expect(manager.get().services.db.query()).toBe('rows');
+      expect(manager.get().startedAt).toBe(startedAt);
+      expect(manager.get().cache?.get('k')).toBe(1);
+    });
+
+    it('still merges null-prototype objects', () => {
+      const patch = Object.assign(Object.create(null) as { b: number }, { b: 2 });
+      const manager = new ContextManager<{ cfg: { a: number; b: number } }>({
+        cfg: { a: 1, b: 0 },
+      });
+
+      manager.deepUpdate({ cfg: patch });
+
+      expect(manager.get().cfg).toEqual({ a: 1, b: 2 });
+    });
   });
 });
