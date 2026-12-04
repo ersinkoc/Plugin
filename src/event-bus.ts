@@ -12,19 +12,21 @@ import type { EventHandler, WildcardHandler, PatternHandler } from './types.js';
 
 /**
  * Run an event handler with its errors isolated: a throw, or the rejection of
- * the promise an async handler returns, is ignored so one failing handler
- * neither stops the others nor surfaces as an unhandled rejection.
+ * the promise an async handler returns, neither stops the other handlers nor
+ * surfaces as an unhandled rejection. Nobody can catch it (emit() does not
+ * throw), so it is printed with `console.error`.
  */
-function callIsolated(call: () => unknown): void {
+function callIsolated(event: string, call: () => unknown): void {
+  const report = (error: unknown) => {
+    console.error(`[@oxog/plugin] handler for event "${event}" failed:`, error);
+  };
   try {
     const result = call();
     if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
-      (result as PromiseLike<unknown>).then(undefined, () => {
-        // Ignored like a synchronous throw (see emit())
-      });
+      (result as PromiseLike<unknown>).then(undefined, report);
     }
-  } catch {
-    // Silently ignore handler errors
+  } catch (error) {
+    report(error);
   }
 }
 
@@ -215,8 +217,9 @@ export class EventBus<TEvents extends object> {
   /**
    * Emit an event to all subscribers.
    *
-   * Handlers are called synchronously. Errors in handlers are caught
-   * and logged but don't stop other handlers from executing.
+   * Handlers are called synchronously. Errors in handlers (and rejections
+   * of async handlers) are caught and printed with `console.error`; they
+   * don't stop other handlers from executing.
    *
    * @param event - Event name
    * @param payload - Event payload
@@ -235,20 +238,20 @@ export class EventBus<TEvents extends object> {
     const direct = this.handlers.get(eventKey);
     if (direct) {
       for (const h of [...direct]) {
-        callIsolated(() => h(payload));
+        callIsolated(eventKey, () => h(payload));
       }
     }
 
     // Wildcard handlers
     for (const h of [...this.wildcardHandlers]) {
-      callIsolated(() => h(eventKey, payload));
+      callIsolated(eventKey, () => h(eventKey, payload));
     }
 
     // Pattern handlers
     for (const [pattern, handlers] of this.patternHandlers) {
       if (this.matchPattern(pattern, eventKey)) {
         for (const h of [...handlers]) {
-          callIsolated(() => h(eventKey, payload));
+          callIsolated(eventKey, () => h(eventKey, payload));
         }
       }
     }

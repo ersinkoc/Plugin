@@ -115,6 +115,14 @@ typed `any`. Removing it would be a breaking change, so it stays for now.
 the cycle (`Circular dependency detected: a -> b -> a`), `pluginName` is a plugin in the cycle and
 `context.cycle` holds the cycle as an array.
 
+**Errors thrown by your callbacks:** a failing `onInit` or `onDestroy` goes to the plugin's and the
+kernel's `onError`; under `fail-fast` `init()` and `destroy()` also reject with it (under `collect`,
+`init()` rejects with an `AggregateError`), a throwing lifecycle hook (`onBeforeInit`,
+`onBeforeDestroy`, ...) rejects its call, and `destroy()` always finishes destroying every plugin
+before it rejects. Errors nobody can catch (event handlers, since `emit()` never throws, a throwing
+`onError`, and an `isolate` or `unregister()` failure with no `onError` at all) are printed with
+`console.error`, prefixed `[@oxog/plugin]`.
+
 ### KernelInstance Methods
 
 | Method | Description |

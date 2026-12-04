@@ -438,21 +438,16 @@ export class KernelInstance<TContext, TEvents extends object> {
           }
         })
         .then(() => this.emitInternal('plugin:destroy', { name }))
-        .catch(() => {
-          // Ignore errors during cleanup
-        });
+        .catch((error: unknown) => this.reportDestroyError(name, internal.plugin, error));
       this.pendingInits.delete(name);
     } else if (internal.state === PluginState.Ready && internal.plugin.onDestroy) {
       // Call onDestroy if initialized (fire-and-forget for async).
-      // The rejection handler is required, not cosmetic: without it a failing
-      // onDestroy becomes an unhandled rejection, which terminates the process
-      // even under the 'isolate' strategy.
+      // Nobody awaits this, so a failing onDestroy goes to onError (or
+      // console.error) instead of becoming an unhandled rejection.
       void Promise.resolve()
         .then(() => internal.plugin.onDestroy!())
         .then(() => this.emitInternal('plugin:destroy', { name }))
-        .catch(() => {
-          // Ignore errors during cleanup
-        });
+        .catch((error: unknown) => this.reportDestroyError(name, internal.plugin, error));
     }
 
     this.plugins.delete(name);
@@ -510,12 +505,28 @@ export class KernelInstance<TContext, TEvents extends object> {
       try {
         await internal.plugin.onDestroy();
         this.emitInternal('plugin:destroy', { name });
-      } catch {
-        // Ignore errors during unregister
+      } catch (error) {
+        // Not rethrown (unregisterAsync() resolves true once the plugin is
+        // removed): reported like a failing onDestroy in destroy().
+        this.reportDestroyError(name, internal.plugin, error);
       }
     }
 
     return true;
+  }
+
+  /**
+   * Send an onDestroy failure from unregister() / unregisterAsync() to the
+   * plugin's and the kernel's onError (console.error when neither exists).
+   *
+   * @internal
+   */
+  private reportDestroyError(name: string, plugin: Plugin<TContext>, error: unknown): void {
+    this.errorBoundary.report(
+      name,
+      plugin,
+      error instanceof Error ? error : new Error(String(error))
+    );
   }
 
   /**
@@ -703,9 +714,23 @@ export class KernelInstance<TContext, TEvents extends object> {
 
     this.state = KS.Destroying;
 
-    if (this.config.onBeforeDestroy) {
-      await this.config.onBeforeDestroy();
-    }
+    // A failing hook or onDestroy must not stop the teardown halfway (leaving
+    // plugins alive, listeners attached and the kernel stuck in Destroying):
+    // finish everything, then reject with the first error.
+    let firstError: unknown;
+    let failed = false;
+    const attempt = async (step: () => unknown): Promise<void> => {
+      try {
+        await step();
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          firstError = error;
+        }
+      }
+    };
+
+    await attempt(() => this.config.onBeforeDestroy?.());
 
     this.emitInternal('kernel:destroy', { timestamp: Date.now() });
 
@@ -726,8 +751,10 @@ export class KernelInstance<TContext, TEvents extends object> {
       order = Array.from(this.plugins.keys());
     }
 
-    await this.lifecycle.destroy(this.plugins, order, this.errorBoundary, (name) =>
-      this.emitInternal('plugin:destroy', { name })
+    await attempt(() =>
+      this.lifecycle.destroy(this.plugins, order, this.errorBoundary, (name) =>
+        this.emitInternal('plugin:destroy', { name })
+      )
     );
 
     this.state = KS.Destroyed;
@@ -736,8 +763,10 @@ export class KernelInstance<TContext, TEvents extends object> {
 
     this.events.clear();
 
-    if (this.config.onAfterDestroy) {
-      await this.config.onAfterDestroy();
+    await attempt(() => this.config.onAfterDestroy?.());
+
+    if (failed) {
+      throw firstError;
     }
   }
 

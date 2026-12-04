@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `destroy()` stopped halfway when `onBeforeDestroy` threw, or (under `fail-fast`) when a plugin's `onDestroy` threw: the remaining plugins were never destroyed, event listeners stayed attached, `onAfterDestroy` never ran and the kernel stayed in the `Destroying` state. It now destroys every plugin, clears the listeners and runs `onAfterDestroy`, then rejects with the first error.
+- A plugin's `onDestroy` that failed during `unregister()` or `unregisterAsync()` was silently ignored. It now goes to the plugin's and the kernel's `onError`, like a failure in `destroy()` (printed with `console.error` when neither exists); `unregisterAsync()` still resolves `true`.
+- Errors nobody could catch vanished without a trace: an event handler that threw or rejected (the docs said they were "caught and logged"), an `onError` handler that threw or rejected, and a plugin failure under `isolate` with no `onError` at all. They are now printed with `console.error`, prefixed `[@oxog/plugin]`; `emit()` still never throws and the other handlers still run.
+
 ## [1.2.5] - 2026-12-04
 
 ### Fixed

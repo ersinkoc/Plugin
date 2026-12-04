@@ -706,3 +706,150 @@ describe("kernel regression: re-registering a plugin restores dependents' edges"
     expect(kernel.getDependencyGraph()).toEqual({ api: [] });
   });
 });
+
+describe('kernel regression: F12 - a failing destroy hook does not stop the teardown', () => {
+  it('destroys every plugin, clears listeners and runs onAfterDestroy before rejecting', async () => {
+    const log: string[] = [];
+    const kernel = createKernel<Ctx>({
+      errorStrategy: 'fail-fast',
+      onAfterDestroy: () => void log.push('after'),
+    });
+    kernel.use({
+      name: 'db',
+      version: '1.0.0',
+      install() {},
+      onDestroy: () => void log.push('db'),
+    });
+    kernel.use({
+      name: 'api',
+      version: '1.0.0',
+      dependencies: ['db'],
+      install() {},
+      onDestroy() {
+        log.push('api');
+        throw new Error('api failed');
+      },
+    });
+    await kernel.init();
+    const listener = vi.fn();
+    kernel.on('custom', listener);
+
+    await expect(kernel.destroy()).rejects.toThrow('api failed');
+    kernel.emit('custom', {});
+
+    expect(log).toEqual(['api', 'db', 'after']);
+    expect(kernel.isDestroyed()).toBe(true);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('still destroys the plugins when onBeforeDestroy throws', async () => {
+    const onDestroy = vi.fn();
+    const kernel = createKernel<Ctx>({
+      onBeforeDestroy() {
+        throw new Error('hook failed');
+      },
+    }).use({ name: 'db', version: '1.0.0', install() {}, onDestroy });
+    await kernel.init();
+
+    await expect(kernel.destroy()).rejects.toThrow('hook failed');
+
+    expect(onDestroy).toHaveBeenCalledTimes(1);
+    expect(kernel.isDestroyed()).toBe(true);
+  });
+});
+
+describe('kernel regression: F13 - unregister() reports a failing onDestroy', () => {
+  const failing = (seen: string[]): Plugin<Ctx> => ({
+    name: 'db',
+    version: '1.0.0',
+    install() {},
+    async onDestroy() {
+      throw new Error('close failed');
+    },
+    onError: (e) => void seen.push(`plugin:${e.message}`),
+  });
+
+  it.each(['unregister', 'unregisterAsync'] as const)(
+    '%s() sends it to onError',
+    async (method) => {
+      const seen: string[] = [];
+      const kernel = createKernel<Ctx>({
+        onError: (e, name) => void seen.push(`global:${name}:${e.message}`),
+      }).use(failing(seen));
+      await kernel.init();
+
+      await kernel[method]('db');
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(seen).toEqual(['plugin:close failed', 'global:db:close failed']);
+      expect(kernel.hasPlugin('db')).toBe(false);
+    }
+  );
+
+  it('prints it when there is no onError', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const kernel = createKernel<Ctx>().use({
+      name: 'db',
+      version: '1.0.0',
+      install() {},
+      onDestroy() {
+        throw new Error('close failed');
+      },
+    });
+    await kernel.init();
+
+    await expect(kernel.unregisterAsync('db')).resolves.toBe(true);
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0]?.[1]).toMatchObject({ message: 'close failed' });
+    error.mockRestore();
+  });
+});
+
+describe('kernel regression: F14 - callback errors nobody can catch are printed', () => {
+  it('prints a throwing or rejecting event handler and still runs the others', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const kernel = createKernel<Ctx>();
+    const ok = vi.fn();
+    kernel.on('custom', () => {
+      throw new Error('sync');
+    });
+    kernel.onWildcard(async () => {
+      throw new Error('async');
+    });
+    kernel.on('custom', ok);
+
+    kernel.emit('custom', {});
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(ok).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls.map((c) => (c[1] as Error).message)).toEqual(['sync', 'async']);
+    error.mockRestore();
+  });
+
+  it('prints an isolated plugin failure without onError, and a throwing onError', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failing: Plugin<Ctx> = {
+      name: 'a',
+      version: '1.0.0',
+      install() {},
+      onInit() {
+        throw new Error('init failed');
+      },
+    };
+    await createKernel<Ctx>().use(failing).init();
+    const handler = vi.fn(() => {
+      throw new Error('reporter failed');
+    });
+    await createKernel<Ctx>({ onError: handler })
+      .use({ ...failing })
+      .init();
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls.map((c) => (c[1] as Error).message)).toEqual([
+      'init failed',
+      'reporter failed',
+    ]);
+    error.mockRestore();
+  });
+});

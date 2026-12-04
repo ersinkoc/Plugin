@@ -17,14 +17,29 @@ import type { ErrorStrategy, Plugin } from './types.js';
 type ErrorHandler = (error: Error, pluginName: string) => void;
 
 /**
- * Ignore the rejection of the promise an async error handler returns, as a
- * synchronous throw from it is ignored, instead of leaving an unhandled rejection.
+ * Print an error nobody else will see. Used when an error handler itself fails
+ * (it is never called again with its own error) and when a plugin error has no
+ * handler to go to.
  */
-function ignoreRejection(result: unknown): void {
-  if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
-    (result as PromiseLike<unknown>).then(undefined, () => {
-      // Ignore errors in error handlers
-    });
+function printError(message: string, error: unknown): void {
+  console.error(`[@oxog/plugin] ${message}`, error);
+}
+
+/**
+ * Call an error handler. A throw, or the rejection of the promise an async
+ * handler returns, is printed with `console.error` instead of being dropped or
+ * left as an unhandled rejection.
+ */
+function callHandler(call: () => unknown): void {
+  try {
+    const result = call();
+    if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+      (result as PromiseLike<unknown>).then(undefined, (error: unknown) => {
+        printError('onError handler failed:', error);
+      });
+    }
+  } catch (error) {
+    printError('onError handler failed:', error);
   }
 }
 
@@ -134,27 +149,43 @@ export class ErrorBoundary {
     plugin: Plugin<unknown>,
     error: Error
   ): Promise<void> {
-    // Call plugin's error handler
-    if (plugin.onError) {
-      try {
-        ignoreRejection(plugin.onError(error));
-      } catch {
-        // Ignore errors in error handlers
-      }
-    }
-
-    // Call global error handler
-    if (this.globalHandler) {
-      try {
-        ignoreRejection(this.globalHandler(error, pluginName));
-      } catch {
-        // Ignore errors in error handlers
-      }
-    }
+    // Under 'isolate' the error is not rethrown to anyone: print it when no
+    // handler is there to see it.
+    this.notify(pluginName, plugin, error, this.strategy === 'isolate');
 
     // Store error if collecting
     if (this.strategy === 'collect') {
       this.errors.push(error);
+    }
+  }
+
+  /**
+   * Report an error that is not rethrown (for example a failing `onDestroy`
+   * during `unregister()`) to the plugin's and the global `onError`, or print
+   * it with `console.error` when neither exists.
+   *
+   * @internal
+   */
+  report(pluginName: string, plugin: Plugin<unknown>, error: Error): void {
+    this.notify(pluginName, plugin, error, true);
+  }
+
+  private notify(
+    pluginName: string,
+    plugin: Plugin<unknown>,
+    error: Error,
+    printIfUnhandled: boolean
+  ): void {
+    const { onError } = plugin;
+    const globalHandler = this.globalHandler;
+    if (onError) {
+      callHandler(() => onError.call(plugin, error));
+    }
+    if (globalHandler) {
+      callHandler(() => globalHandler(error, pluginName));
+    }
+    if (!onError && !globalHandler && printIfUnhandled) {
+      printError(`plugin "${pluginName}" failed:`, error);
     }
   }
 

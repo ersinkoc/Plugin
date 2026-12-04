@@ -110,7 +110,8 @@ export class LifecycleManager<TContext> {
    * @param plugins - Map of plugin name to InternalPlugin
    * @param order - Array of plugin names in initialization order
    * @param errorBoundary - Error boundary for error handling
-   * @throws AggregateError If in 'collect' strategy and errors occurred
+   * @throws The first onDestroy error under 'fail-fast', after every plugin
+   *   has been destroyed
    *
    * @example
    * ```typescript
@@ -130,6 +131,12 @@ export class LifecycleManager<TContext> {
     // Reverse order for shutdown
     const reverseOrder = [...order].reverse();
 
+    // Under 'fail-fast' the first error is rethrown, but only after every
+    // plugin had its onDestroy: one failing plugin must not keep the others
+    // (and their resources) alive.
+    let firstError: unknown;
+    let failed = false;
+
     for (const name of reverseOrder) {
       const internal = plugins.get(name);
       if (!internal) continue;
@@ -143,9 +150,9 @@ export class LifecycleManager<TContext> {
           }
         });
       } catch (error) {
-        // For 'fail-fast', re-throw immediately
-        if (strategy === 'fail-fast') {
-          throw error;
+        if (strategy === 'fail-fast' && !failed) {
+          failed = true;
+          firstError = error;
         }
         // For 'isolate' and 'collect', continue with other plugins
         // Still mark as destroyed
@@ -153,6 +160,10 @@ export class LifecycleManager<TContext> {
 
       internal.state = PluginState.Destroyed;
       onDestroyed?.(name);
+    }
+
+    if (failed) {
+      throw firstError;
     }
   }
 }
