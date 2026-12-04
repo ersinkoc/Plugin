@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-04
+
 ### Fixed
 - `updateContext()` and `deepUpdateContext()` wrote an own `__proto__` key (as `JSON.parse` creates for configuration read from a file or a request) by assignment, which replaced the prototype of the context, or of a nested object, instead of adding a field: `updateContext(JSON.parse('{"__proto__":{"isAdmin":true}}'))` made `context.isAdmin` read `true` while the key itself disappeared. Such keys are now stored as ordinary fields, and the deep merge only merges into the target's own properties.
 - `kernel.emit()` ignored an event handler that threw, as documented ("errors are isolated"), but an async handler (`on`, `once`, `onWildcard`, `onPattern`) that rejected escaped as an unhandled promise rejection, which stops the process on Node 15 and later. Such rejections are now ignored like a throw.
