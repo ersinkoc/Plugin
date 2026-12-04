@@ -279,3 +279,24 @@ describe('ContextManager', () => {
     });
   });
 });
+
+describe('ContextManager - "__proto__" keys (F9)', () => {
+  it('keeps an own "__proto__" key as a field instead of re-parenting the context', () => {
+    const manager = new ContextManager<Record<string, unknown>>({ config: { db: 'local' } });
+    const context = manager.get();
+
+    manager.update(JSON.parse('{"__proto__":{"isAdmin":true}}') as Record<string, unknown>);
+    manager.deepUpdate(
+      JSON.parse('{"config":{"__proto__":{"isAdmin":true},"db":"prod"}}') as Record<string, unknown>
+    );
+
+    const config = manager.get()['config'] as Record<string, unknown>;
+    expect(manager.get()).toBe(context);
+    expect(Object.getPrototypeOf(context)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(config)).toBe(Object.prototype);
+    expect(context['isAdmin']).toBeUndefined();
+    expect(config['isAdmin']).toBeUndefined();
+    expect(config['db']).toBe('prod');
+    expect(JSON.stringify(config)).toBe('{"db":"prod","__proto__":{"isAdmin":true}}');
+  });
+});

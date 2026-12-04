@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `updateContext()` and `deepUpdateContext()` wrote an own `__proto__` key (as `JSON.parse` creates for configuration read from a file or a request) by assignment, which replaced the prototype of the context, or of a nested object, instead of adding a field: `updateContext(JSON.parse('{"__proto__":{"isAdmin":true}}'))` made `context.isAdmin` read `true` while the key itself disappeared. Such keys are now stored as ordinary fields, and the deep merge only merges into the target's own properties.
+- `kernel.emit()` ignored an event handler that threw, as documented ("errors are isolated"), but an async handler (`on`, `once`, `onWildcard`, `onPattern`) that rejected escaped as an unhandled promise rejection, which stops the process on Node 15 and later. Such rejections are now ignored like a throw.
+- A plugin's `onError` or the kernel's global `onError` that threw was ignored, but an async one that rejected (for example while reporting the error to a remote service) became an unhandled promise rejection, even under the `isolate` strategy. It is now ignored like a throw.
+
 ## [1.2.4] - 2026-12-03
 
 ### Fixed

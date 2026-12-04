@@ -11,6 +11,24 @@ import type { Unsubscribe } from '@oxog/types';
 import type { EventHandler, WildcardHandler, PatternHandler } from './types.js';
 
 /**
+ * Run an event handler with its errors isolated: a throw, or the rejection of
+ * the promise an async handler returns, is ignored so one failing handler
+ * neither stops the others nor surfaces as an unhandled rejection.
+ */
+function callIsolated(call: () => unknown): void {
+  try {
+    const result = call();
+    if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+      (result as PromiseLike<unknown>).then(undefined, () => {
+        // Ignored like a synchronous throw (see emit())
+      });
+    }
+  } catch {
+    // Silently ignore handler errors
+  }
+}
+
+/**
  * Type-safe event bus for plugin communication.
  *
  * Features:
@@ -134,8 +152,8 @@ export class EventBus<TEvents extends object> {
       byEvent.delete(typedHandler);
       // Remove from handlers using wrapped (which is what's registered)
       this.off(event, wrapped);
-      // Call original handler
-      handler(payload);
+      // Call original handler; its result lets emit() isolate an async rejection
+      return (handler as (payload: TEvents[K]) => unknown)(payload);
     };
 
     // Store mapping so off() can find the wrapper
@@ -217,32 +235,20 @@ export class EventBus<TEvents extends object> {
     const direct = this.handlers.get(eventKey);
     if (direct) {
       for (const h of [...direct]) {
-        try {
-          h(payload);
-        } catch {
-          // Silently ignore handler errors
-        }
+        callIsolated(() => h(payload));
       }
     }
 
     // Wildcard handlers
     for (const h of [...this.wildcardHandlers]) {
-      try {
-        h(eventKey, payload);
-      } catch {
-        // Silently ignore handler errors
-      }
+      callIsolated(() => h(eventKey, payload));
     }
 
     // Pattern handlers
     for (const [pattern, handlers] of this.patternHandlers) {
       if (this.matchPattern(pattern, eventKey)) {
         for (const h of [...handlers]) {
-          try {
-            h(eventKey, payload);
-          } catch {
-            // Silently ignore handler errors
-          }
+          callIsolated(() => h(eventKey, payload));
         }
       }
     }

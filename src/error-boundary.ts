@@ -17,6 +17,18 @@ import type { ErrorStrategy, Plugin } from './types.js';
 type ErrorHandler = (error: Error, pluginName: string) => void;
 
 /**
+ * Ignore the rejection of the promise an async error handler returns, as a
+ * synchronous throw from it is ignored, instead of leaving an unhandled rejection.
+ */
+function ignoreRejection(result: unknown): void {
+  if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+    (result as PromiseLike<unknown>).then(undefined, () => {
+      // Ignore errors in error handlers
+    });
+  }
+}
+
+/**
  * Error boundary for plugin error handling.
  *
  * Implements three strategies:
@@ -125,7 +137,7 @@ export class ErrorBoundary {
     // Call plugin's error handler
     if (plugin.onError) {
       try {
-        plugin.onError(error);
+        ignoreRejection(plugin.onError(error));
       } catch {
         // Ignore errors in error handlers
       }
@@ -134,7 +146,7 @@ export class ErrorBoundary {
     // Call global error handler
     if (this.globalHandler) {
       try {
-        this.globalHandler(error, pluginName);
+        ignoreRejection(this.globalHandler(error, pluginName));
       } catch {
         // Ignore errors in error handlers
       }

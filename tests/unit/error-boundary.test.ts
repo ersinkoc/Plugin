@@ -262,3 +262,28 @@ describe('ErrorBoundary', () => {
     });
   });
 });
+
+describe('ErrorBoundary - async error handlers (F11)', () => {
+  it('ignores a rejecting async plugin or global onError like a throwing one', async () => {
+    const unhandled: unknown[] = [];
+    const probe = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', probe);
+    try {
+      const reject = (): Promise<void> => Promise.reject(new Error('handler failed'));
+      const boundary = new ErrorBoundary('isolate', reject);
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises -- an async onError is what this test covers
+      const plugin: Plugin = { name: 'p', version: '1.0.0', install: () => {}, onError: reject };
+
+      await expect(
+        boundary.withBoundary('p', plugin, () => Promise.reject(new Error('init failed')))
+      ).rejects.toThrow('init failed');
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', probe);
+    }
+  });
+});

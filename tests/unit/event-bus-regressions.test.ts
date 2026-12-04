@@ -223,3 +223,34 @@ describe('event bus regression: once() unsubscribe drops its off() mapping', () 
     expect(got).toEqual([]);
   });
 });
+
+describe('event bus regression: F10 - async handler rejections are isolated', () => {
+  it('ignores a rejecting async handler like a throwing one', async () => {
+    const unhandled: unknown[] = [];
+    const probe = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', probe);
+    try {
+      const b = bus();
+      const got: unknown[] = [];
+      const fail = async (): Promise<void> => {
+        await Promise.resolve();
+        throw new Error('handler failed');
+      };
+      b.on('evt', fail);
+      b.once('evt', fail);
+      b.onWildcard(fail);
+      b.onPattern('ev*', fail);
+      b.on('evt', (payload) => got.push(payload));
+
+      b.emit('evt', 1);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(got).toEqual([1]);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', probe);
+    }
+  });
+});

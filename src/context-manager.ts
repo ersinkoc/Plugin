@@ -10,6 +10,28 @@ import type { DeepPartial } from '@oxog/types';
  */
 
 /**
+ * Copy `source`'s own enumerable keys onto `target` like `Object.assign`, but
+ * keep an own `__proto__` key (as `JSON.parse` creates) as a field: assigning
+ * it would replace `target`'s prototype instead.
+ */
+function assignOwn(target: object, source: object | null | undefined): object {
+  if (source == null || !Object.prototype.hasOwnProperty.call(source, '__proto__')) {
+    return Object.assign(target, source);
+  }
+  const rest: Record<string, unknown> = { ...source };
+  const value = rest['__proto__'];
+  delete rest['__proto__'];
+  Object.assign(target, rest);
+  Object.defineProperty(target, '__proto__', {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+  return target;
+}
+
+/**
  * Manages shared context state between plugins.
  *
  * Context is a simple mutable store that plugins can use to share
@@ -68,7 +90,7 @@ export class ContextManager<TContext> {
     // Assign in place rather than replacing the object. Plugins receive the
     // context object in onInit and keep that reference, so replacing it would
     // silently detach every plugin that stored it.
-    this.context = Object.assign(this.context as object, partial) as TContext;
+    this.context = assignOwn(this.context as object, partial) as TContext;
   }
 
   /**
@@ -101,7 +123,7 @@ export class ContextManager<TContext> {
   deepUpdate(partial: DeepPartial<TContext>): void {
     const merged = this.deepMerge(this.context, partial) as TContext;
     // Same reason as update(): keep the top-level object identity stable.
-    this.context = Object.assign(this.context as object, merged);
+    this.context = assignOwn(this.context as object, merged as object | undefined) as TContext;
   }
 
   /**
@@ -145,9 +167,22 @@ export class ContextManager<TContext> {
 
     for (const key of Object.keys(source)) {
       const sourceValue = (source as Record<string, unknown>)[key];
-      const targetValue = result[key];
+      // Own keys only: "__proto__" / "constructor" must not merge into inherited objects
+      const targetValue = Object.prototype.hasOwnProperty.call(result, key)
+        ? result[key]
+        : undefined;
 
-      result[key] = this.deepMerge(targetValue, sourceValue);
+      const value = this.deepMerge(targetValue, sourceValue);
+      if (key === '__proto__') {
+        Object.defineProperty(result, key, {
+          value,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      } else {
+        result[key] = value;
+      }
     }
 
     return result;
